@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { signIn } from './sign-in.ts';
@@ -21,27 +21,25 @@ const ids: Record<string, string> = {};
 
 test.describe.configure({ mode: 'serial' });
 
+/**
+ * Runs the user CLI without blocking the worker: execFileSync froze the event loop past the
+ * server's 5 s keep-alive, so the next request reused a closed socket ("other side closed").
+ */
+function cliRun(args: string[], input = ''): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const child = execFile('node', [cli, ...args], { env, encoding: 'utf8' }, (error, stdout) =>
+			error ? reject(error) : resolve(stdout)
+		);
+		child.stdin?.end(input);
+	});
+}
+
 test.beforeAll(async ({ baseURL }) => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Gate',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+	await cliRun(
+		['create', '--email', user.email, '--name', 'Gate', '--username', user.username, '--admin'],
+		password + '\n'
 	);
-	const token = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', 'E2E write', '--write'],
-		{ env, encoding: 'utf8' }
-	)
+	const token = (await cliRun(['token', '--email', user.email, '--name', 'E2E write', '--write']))
 		.trim()
 		.split('\n')
 		.at(-1)!;
