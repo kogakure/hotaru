@@ -1,34 +1,26 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openDatabase, subscribe } from '@hotaru/core';
 import { createClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `tags-${run}@example.test`, username: `tag${run}` };
 let token: string;
 
-const createToken = (name: string, write: boolean) =>
-	execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', name, ...(write ? ['--write'] : [])],
-		{ env, encoding: 'utf8' }
-	)
+const createToken = async (name: string, write: boolean) =>
+	(await userCli(['token', '--email', user.email, '--name', name, ...(write ? ['--write'] : [])]))
 		.trim()
 		.split('\n')
 		.at(-1)!;
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', 'Tags', '--username', user.username],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'Tags', '--username', user.username],
+		password + '\n'
 	);
-	token = createToken('E2E write', true);
+	token = await createToken('E2E write', true);
 });
 
 /** Follows feeds with tags, straight in the database: no fetch needed. */
@@ -185,7 +177,7 @@ test('tags through the API', async ({ baseURL, request }) => {
 		sourceCount: 2
 	});
 	const merged = await byName('api');
-	const reader = createClient({ baseUrl: baseURL!, token: createToken('E2E read', false) });
+	const reader = createClient({ baseUrl: baseURL!, token: await createToken('E2E read', false) });
 	await expect(reader.tags()).resolves.toContainEqual(merged);
 	await expect(reader.deleteTag(merged.id)).rejects.toMatchObject({ status: 403 });
 

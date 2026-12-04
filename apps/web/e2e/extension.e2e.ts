@@ -1,18 +1,16 @@
 import { chromium, expect, test, type BrowserContext } from '@playwright/test';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // The browser extension (SI-570) in Chromium against the real server: settings, the connection
 // test, and the popup asking the server for a page's feeds. Firefox loads the same code; only the
 // manifest differs (apps/extension/src/manifest.spec.ts).
 const extensionRoot = fileURLToPath(new URL('../../extension', import.meta.url));
-const userCli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const user = { email: `ext-${run}@example.test`, name: `Extension ${run}` };
 const outDir = resolve(`test-results/extension-${run}`);
 const extensionPath = join(outDir, 'chrome-mv3');
@@ -39,14 +37,12 @@ await build({ root, outDir, browser: 'chrome', logger });
 `;
 
 test.beforeAll(async ({ baseURL }) => {
-	execFileSync('node', [userCli, 'create', '--email', user.email, '--name', user.name], {
-		input: 'e2e password long enough\n',
-		env
-	});
-	token = execFileSync(
-		'node',
-		[userCli, 'token', '--email', user.email, '--name', 'E2E extension', '--scope', 'write'],
-		{ env, encoding: 'utf8' }
+	await userCli(
+		['create', '--email', user.email, '--name', user.name],
+		'e2e password long enough\n'
+	);
+	token = (
+		await userCli(['token', '--email', user.email, '--name', 'E2E extension', '--scope', 'write'])
 	)
 		.trim()
 		.split('\n')

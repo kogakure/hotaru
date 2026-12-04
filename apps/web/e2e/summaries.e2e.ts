@@ -1,17 +1,14 @@
 import { expect, test, type Cookie, type Page } from '@playwright/test';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // AI summaries (SI-536), against the fake OpenRouter in fake-openrouter.ts: it summarizes an
 // item as "Summary of <title>." with two key points, and says the item is German when its text
 // has "Deutsch". Items the gate filters out ("Filler…") and items with little text get none.
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `summaries-${run}@example.test`, username: `sm${run}` };
 const ARTICLE =
@@ -27,10 +24,8 @@ const ids: Record<string, string> = {};
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async ({ baseURL }) => {
-	execFileSync(
-		'node',
+	await userCli(
 		[
-			cli,
 			'create',
 			'--email',
 			user.email,
@@ -40,13 +35,9 @@ test.beforeAll(async ({ baseURL }) => {
 			user.username,
 			'--admin'
 		],
-		{ input: password + '\n', env }
+		password + '\n'
 	);
-	const token = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', 'E2E write', '--write'],
-		{ env, encoding: 'utf8' }
-	)
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E write', '--write']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

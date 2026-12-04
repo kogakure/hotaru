@@ -1,19 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createClient, HotaruApiError } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
 const password = 'e2e password long enough';
 const user = { email: `e2e-${run}@example.test`, username: `e2e${run}` };
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', 'E2E', '--username', user.username],
-		{ input: password + '\n', env: { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH } }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'E2E', '--username', user.username],
+		password + '\n'
 	);
 });
 

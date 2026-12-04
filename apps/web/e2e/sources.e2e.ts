@@ -2,38 +2,20 @@ import { expect, test } from '@playwright/test';
 import { openDatabase, schema, subscribe } from '@hotaru/core';
 import { eq } from 'drizzle-orm';
 import { createClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `sources-${run}@example.test`, username: `src${run}` };
 let token: string;
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Sources',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'Sources', '--username', user.username, '--admin'],
+		password + '\n'
 	);
-	token = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', 'E2E write', '--write'],
-		{ env, encoding: 'utf8' }
-	)
+	token = (await userCli(['token', '--email', user.email, '--name', 'E2E write', '--write']))
 		.trim()
 		.split('\n')
 		.at(-1)!;
@@ -305,11 +287,7 @@ test('managing sources through the API', async ({ baseURL, request }) => {
 		client.updateSubscription(blocked.id, {} as { paused: boolean })
 	).rejects.toMatchObject({ status: 400 });
 
-	const readToken = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', 'E2E read'],
-		{ env, encoding: 'utf8' }
-	)
+	const readToken = (await userCli(['token', '--email', user.email, '--name', 'E2E read']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

@@ -1,16 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addItems, openDatabase, subscribe, setPipelineStages } from '@hotaru/core';
 import { createClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // The full article in the reader (SI-568). Extracting a real page is tested in packages/core
 // (full-article.spec.ts): the e2e server reaches no public site and never a private one, so here
 // every load fails, which shows how the reader explains a failure.
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `full-${run}@example.test`, username: `full${run}` };
 
@@ -21,15 +18,11 @@ const ARTICLE = `<div><div><p>First paragraph.</p><p>Second paragraph.</p></div>
 <table><tr>${'<td>A table cell with words</td>'.repeat(8)}</tr></table></div>`;
 
 test.beforeAll(async ({ baseURL }) => {
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', 'Full', '--username', user.username],
-		{ input: password + '\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', 'Full', '--username', user.username],
+		password + '\n'
 	);
-	const token = execFileSync('node', [cli, 'token', '--email', user.email, '--name', 'E2E'], {
-		env,
-		encoding: 'utf8'
-	})
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

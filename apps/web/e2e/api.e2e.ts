@@ -1,38 +1,37 @@
 // The capability list decides what each token may do (SI-558). docs/api.md
 import { expect, test } from '@playwright/test';
 import { createClient, type ApiTokenScope } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `e2e-api-${run}@example.test`, username: `e2eapi${run}` };
 
-function token(scope: ApiTokenScope) {
-	const out = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', `E2E ${scope}`, '--scope', scope],
-		{ env, encoding: 'utf8' }
-	);
+async function token(scope: ApiTokenScope) {
+	const out = await userCli([
+		'token',
+		'--email',
+		user.email,
+		'--name',
+		`E2E ${scope}`,
+		'--scope',
+		scope
+	]);
 	return out.trim().split('\n').at(-1)!;
 }
 
 let tokens: Record<ApiTokenScope, string>;
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', 'E2E API', '--username', user.username],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'E2E API', '--username', user.username],
+		password + '\n'
 	);
 	tokens = {
-		read: token('read'),
-		cron: token('cron'),
-		subscribe: token('subscribe'),
-		write: token('write')
+		read: await token('read'),
+		cron: await token('cron'),
+		subscribe: await token('subscribe'),
+		write: await token('write')
 	};
 });
 

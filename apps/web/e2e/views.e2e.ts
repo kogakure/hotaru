@@ -1,16 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addItems, openDatabase, schema, setPipelineStages, subscribe } from '@hotaru/core';
 import { and, eq } from 'drizzle-orm';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // Generative UI (SI-548). The fake OpenRouter calls show_view with a card list for "… top Signal
 // items about <X>", and with a table whose row is one cell short for "… broken view".
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `views-${run}@example.test`, username: `views${run}` };
 const DAY = 86_400_000;
@@ -25,21 +22,10 @@ const ITEMS: [string, number, number][] = [
 
 test.describe.configure({ mode: 'serial' });
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Views',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'Views', '--username', user.username, '--admin'],
+		password + '\n'
 	);
 	const { db, sqlite } = openDatabase(E2E_DATABASE_PATH);
 	try {

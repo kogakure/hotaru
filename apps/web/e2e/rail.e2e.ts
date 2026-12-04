@@ -1,22 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { signIn } from './sign-in.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // The rail collapses to its icons on tablets and desktops, and the device remembers it.
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `rail-${run}@example.test`, username: `ra${run}` };
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', 'Rail', '--username', user.username],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'Rail', '--username', user.username],
+		password + '\n'
 	);
 });
 

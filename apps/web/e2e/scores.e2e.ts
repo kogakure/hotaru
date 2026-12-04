@@ -1,18 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { signIn } from './sign-in.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // Signal, Facts and Hype (SI-541), scored by the gate's jev call against the fake OpenRouter
 // (fake-openrouter.ts): "Release" items score top Signal and Facts, "Hype" items pure Hype and
 // no Signal, the rest in between.
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `scores-${run}@example.test`, username: `sc${run}` };
 const TEXT = '<p>A long enough article about typography, light and the night sky. '.repeat(3);
@@ -23,26 +20,11 @@ const ids: Record<string, string> = {};
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async ({ baseURL }) => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Scores',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', 'Scores', '--username', user.username, '--admin'],
+		password + '\n'
 	);
-	const token = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', 'E2E write', '--write'],
-		{ env, encoding: 'utf8' }
-	)
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E write', '--write']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

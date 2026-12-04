@@ -9,14 +9,11 @@ import {
 } from '@hotaru/core';
 import { createClient } from '@hotaru/sdk';
 import { and, eq } from 'drizzle-orm';
-import { execFileSync } from 'node:child_process';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH, E2E_FORWARD_PORT } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `forward-${run}@example.test`, username: `fw${run}` };
 const READWISE_TOKEN = 'e2e-readwise-token';
@@ -75,15 +72,11 @@ test.beforeAll(async ({ baseURL }) => {
 	server = createServer((req, res) => void handle(req, res));
 	await new Promise<void>((resolve) => server.listen(E2E_FORWARD_PORT, '127.0.0.1', resolve));
 
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', 'Forward', '--username', user.username],
-		{ input: password + '\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', 'Forward', '--username', user.username],
+		password + '\n'
 	);
-	const token = execFileSync('node', [cli, 'token', '--email', user.email, '--name', 'E2E read'], {
-		env,
-		encoding: 'utf8'
-	})
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E read']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

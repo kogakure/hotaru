@@ -1,17 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
-import { execFile } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { signIn } from './sign-in.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // The AI gate (SI-539), against the fake OpenRouter in fake-openrouter.ts: jev finds an item
 // whose title starts with "Filler" not worth reading (12 %), everything else worth it (88 %).
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `gate-${run}@example.test`, username: `gt${run}` };
 const TEXT = '<p>A long enough article about typography, light and the night sky. '.repeat(3);
@@ -21,25 +18,12 @@ const ids: Record<string, string> = {};
 
 test.describe.configure({ mode: 'serial' });
 
-/**
- * Runs the user CLI without blocking the worker: execFileSync froze the event loop past the
- * server's 5 s keep-alive, so the next request reused a closed socket ("other side closed").
- */
-function cliRun(args: string[], input = ''): Promise<string> {
-	return new Promise((resolve, reject) => {
-		const child = execFile('node', [cli, ...args], { env, encoding: 'utf8' }, (error, stdout) =>
-			error ? reject(error) : resolve(stdout)
-		);
-		child.stdin?.end(input);
-	});
-}
-
 test.beforeAll(async ({ baseURL }) => {
-	await cliRun(
+	await userCli(
 		['create', '--email', user.email, '--name', 'Gate', '--username', user.username, '--admin'],
 		password + '\n'
 	);
-	const token = (await cliRun(['token', '--email', user.email, '--name', 'E2E write', '--write']))
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E write', '--write']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

@@ -9,16 +9,13 @@ import {
 	subscribe
 } from '@hotaru/core';
 import { createClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // The masonry view and topics (SI-552). The e2e server can't download images, so the items get
 // screenshots stored straight into the image cache: each a plain picture at its own shape.
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `masonry-${run}@example.test`, username: `mas${run}` };
 /** The session, logged in once through the form, whose limit counts failed attempts only. */
@@ -44,25 +41,11 @@ const svg = (w: number, h: number, hue: number) =>
 	);
 
 test.beforeAll(async ({ baseURL, browser }) => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Masonry',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', 'Masonry', '--username', user.username, '--admin'],
+		password + '\n'
 	);
-	const token = execFileSync('node', [cli, 'token', '--email', user.email, '--name', 'E2E'], {
-		env,
-		encoding: 'utf8'
-	})
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

@@ -1,36 +1,22 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addItems, openDatabase, schema, setPipelineStages, subscribe } from '@hotaru/core';
 import { eq } from 'drizzle-orm';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // Send to chat (SI-550): an item goes to the agent as a quote it can look up by ID. The fake
 // OpenRouter answers "You said: <message>.", so the answer shows what the model got.
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `quote-${run}@example.test`, username: `quote${run}` };
 const title = `Quote test launch ${run}`;
 const other = `Quote test essay ${run}`;
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Quote',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'Quote', '--username', user.username, '--admin'],
+		password + '\n'
 	);
 	const { db, sqlite } = openDatabase(E2E_DATABASE_PATH);
 	try {

@@ -1,28 +1,22 @@
 // Changing your password in Settings → Account, and resetting a forgotten one by email (SI-579).
 // Each test makes its own account, so the shared e2e user's password never changes.
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH, E2E_OUTBOX } from '../playwright.config.ts';
+import { E2E_OUTBOX } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const oldPassword = 'e2e password long enough';
 const newPassword = 'a brand new e2e password';
 const changer = { email: `changer-${run}@example.test`, name: `Changer ${run}` };
 const forgetful = { email: `forgetful-${run}@example.test`, name: `Forgetful ${run}` };
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
 	for (const user of [changer, forgetful])
-		execFileSync('node', [cli, 'create', '--email', user.email, '--name', user.name], {
-			input: oldPassword + '\n',
-			env
-		});
+		await userCli(['create', '--email', user.email, '--name', user.name], oldPassword + '\n');
 });
 
 /** Whether a sign-in with this password works: waits out the shared sign-in limit (429). */

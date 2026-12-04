@@ -1,13 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addItems, openDatabase, subscribe, type NewItem, setPipelineStages } from '@hotaru/core';
 import { createClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `starred-${run}@example.test`, username: `star${run}` };
 
@@ -21,15 +18,11 @@ const item = (n: number): NewItem => ({
 });
 
 test.beforeAll(async ({ baseURL }) => {
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', 'Starred', '--username', user.username],
-		{ input: password + '\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', 'Starred', '--username', user.username],
+		password + '\n'
 	);
-	const token = execFileSync('node', [cli, 'token', '--email', user.email, '--name', 'E2E read'], {
-		env,
-		encoding: 'utf8'
-	})
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E read']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

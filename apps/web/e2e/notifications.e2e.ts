@@ -3,17 +3,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, type HotaruClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
 import { createDecipheriv, createECDH, createHmac, randomBytes, type ECDH } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH, E2E_PUSH_PORT } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { signIn } from './sign-in.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `notify-${run}@example.test`, username: `ntf${run}` };
 const PUSH = `http://127.0.0.1:${E2E_PUSH_PORT}`;
@@ -85,16 +82,11 @@ test.beforeAll(async ({ baseURL }) => {
 	});
 	await new Promise<void>((resolve) => server.listen(E2E_PUSH_PORT, '127.0.0.1', resolve));
 
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', 'Notify', '--username', user.username],
-		{ input: password + '\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', 'Notify', '--username', user.username],
+		password + '\n'
 	);
-	const token = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', 'E2E write', '--write'],
-		{ env, encoding: 'utf8' }
-	)
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E write', '--write']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

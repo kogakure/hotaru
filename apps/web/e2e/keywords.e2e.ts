@@ -1,18 +1,15 @@
 import { expect, test, type Cookie, type Page } from '@playwright/test';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // Keywords (SI-537), against the fake OpenRouter in fake-openrouter.ts: every item gets "Night
 // sky", and "Fireflies" too when its title has "Firefly". Items the gate filters out ("Filler…")
 // get none.
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `keywords-${run}@example.test`, username: `kw${run}` };
 const ARTICLE = '<p>A long article about the night sky and the light of fireflies in June. '.repeat(
@@ -25,26 +22,11 @@ const ids: Record<string, string> = {};
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async ({ baseURL }) => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Keywords',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', 'Keywords', '--username', user.username, '--admin'],
+		password + '\n'
 	);
-	const token = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', 'E2E write', '--write'],
-		{ env, encoding: 'utf8' }
-	)
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E write', '--write']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

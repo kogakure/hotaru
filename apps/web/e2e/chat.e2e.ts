@@ -1,33 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // The agent chat (SI-547): one durable conversation, the same in every tab. The model is the fake
 // OpenRouter's, which streams "You said: <message>." a word at a time. That it survives a restart
 // is covered in packages/core/src/agent/chat.spec.ts.
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `chat-${run}@example.test`, username: `chat${run}` };
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Chat',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'Chat', '--username', user.username, '--admin'],
+		password + '\n'
 	);
 });
 

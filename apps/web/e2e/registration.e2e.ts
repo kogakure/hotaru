@@ -2,17 +2,14 @@
 // (SI-564). The registration mode belongs to the whole instance, so every test that depends on it
 // is in this file, and the file runs its tests one after another.
 import { expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH, E2E_OPENROUTER_PORT, E2E_OUTBOX } from '../playwright.config.ts';
+import { E2E_OPENROUTER_PORT, E2E_OUTBOX } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const admin = { email: `reg-admin-${run}@example.test`, name: `Reg Admin ${run}` };
 const reader = { email: `byok-${run}@example.test`, name: `Byok ${run}` };
@@ -53,16 +50,13 @@ function emailsInOutbox(to: string): number {
 	).length;
 }
 
-test.beforeAll(() => {
-	execFileSync('node', [cli, 'create', '--email', admin.email, '--name', admin.name, '--admin'], {
-		input: password + '\n',
-		env
-	});
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', admin.email, '--name', admin.name, '--admin'],
+		password + '\n'
+	);
 	for (const user of [reader, broke])
-		execFileSync('node', [cli, 'create', '--email', user.email, '--name', user.name], {
-			input: password + '\n',
-			env
-		});
+		await userCli(['create', '--email', user.email, '--name', user.name], password + '\n');
 });
 
 test('registration does not exist while it is off', async ({ request }) => {

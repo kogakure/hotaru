@@ -1,15 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
+import { userCli } from './user-cli.ts';
 
 // The agent panel always closes (SI-580), whatever the reader's AI access (SI-578), also when it
 // was left open before a deploy: the device's cookie says open, and the app starts with it open.
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const readers = [
 	{ role: 'an admin', email: `panel-admin-${run}@example.test`, username: `pa${run}`, admin: true },
@@ -21,12 +17,10 @@ const readers = [
 	}
 ];
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
 	for (const reader of readers)
-		execFileSync(
-			'node',
+		await userCli(
 			[
-				cli,
 				'create',
 				'--email',
 				reader.email,
@@ -36,7 +30,7 @@ test.beforeAll(() => {
 				reader.username,
 				...(reader.admin ? ['--admin'] : [])
 			],
-			{ input: password + '\n', env }
+			password + '\n'
 		);
 });
 

@@ -9,15 +9,12 @@ import {
 	subscribe
 } from '@hotaru/core';
 import { eq } from 'drizzle-orm';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // The story timeline and following a story (SI-553). Stories are made directly, as the dedupe
 // stage would (see stories.e2e.ts); a later item joins the story mid-test, as new coverage would.
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `timeline-${run}@example.test`, username: `timeline${run}` };
 
@@ -37,21 +34,10 @@ function withDatabase<T>(fn: (db: ReturnType<typeof openDatabase>['db']) => T): 
 	}
 }
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Timeline',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'Timeline', '--username', user.username, '--admin'],
+		password + '\n'
 	);
 	withDatabase((db) => {
 		const me = db

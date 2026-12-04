@@ -1,28 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { createClient, HotaruApiError } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `opml-${run}@example.test`, username: `opml${run}` };
 let token: string;
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', 'OPML', '--username', user.username],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'OPML', '--username', user.username],
+		password + '\n'
 	);
-	const output = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', 'E2E write', '--write'],
-		{ env, encoding: 'utf8' }
-	);
+	const output = await userCli(['token', '--email', user.email, '--name', 'E2E write', '--write']);
 	token = output.trim().split('\n').at(-1)!;
 });
 

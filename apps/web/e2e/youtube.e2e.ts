@@ -9,13 +9,10 @@ import {
 } from '@hotaru/core';
 import { eq } from 'drizzle-orm';
 import { createClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `youtube-${run}@example.test`, username: `yt${run}` };
 let client: ReturnType<typeof createClient>;
@@ -41,16 +38,11 @@ const video = (n: number, videoKind: NewItem['videoKind'], durationSeconds?: num
 });
 
 test.beforeAll(async ({ baseURL }) => {
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', 'YouTube', '--username', user.username],
-		{ input: password + '\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', 'YouTube', '--username', user.username],
+		password + '\n'
 	);
-	const token = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', 'E2E', '--write'],
-		{ env, encoding: 'utf8' }
-	)
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E', '--write']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

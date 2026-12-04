@@ -9,16 +9,13 @@ import {
 	subscribe
 } from '@hotaru/core';
 import { eq } from 'drizzle-orm';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // The dedupe stage itself is tested in core (dedupe.spec.ts). Here the story is made directly,
 // as the stage would, and the test checks what the reader sees: one card, its other sources, and
 // splitting an item from the story (SI-540).
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `stories-${run}@example.test`, username: `story${run}` };
 
@@ -29,21 +26,10 @@ const titles = {
 	other: `A quiet night in the garden ${run}`
 };
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Stories',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', user.email, '--name', 'Stories', '--username', user.username, '--admin'],
+		password + '\n'
 	);
 	const { db, sqlite } = openDatabase(E2E_DATABASE_PATH);
 	try {

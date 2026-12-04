@@ -1,27 +1,20 @@
 // Accounts on a shared instance (SI-563): a person's own Account page (usage, export, deleting
 // it) and the admin's Accounts page (suspending, limits).
 import { expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
+import { userCli } from './user-cli.ts';
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const admin = { email: `admin-${run}@example.test`, name: `Admin ${run}` };
 const reader = { email: `reader-${run}@example.test`, name: `Reader ${run}` };
 
-test.beforeAll(() => {
-	execFileSync('node', [cli, 'create', '--email', admin.email, '--name', admin.name, '--admin'], {
-		input: password + '\n',
-		env
-	});
-	execFileSync('node', [cli, 'create', '--email', reader.email, '--name', reader.name], {
-		input: password + '\n',
-		env
-	});
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', admin.email, '--name', admin.name, '--admin'],
+		password + '\n'
+	);
+	await userCli(['create', '--email', reader.email, '--name', reader.name], password + '\n');
 });
 
 test('an admin sees every account, sets its limits and suspends it', async ({ page }) => {

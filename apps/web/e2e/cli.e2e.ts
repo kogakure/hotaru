@@ -1,19 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { addItems, openDatabase, schema, setPipelineStages, subscribe } from '@hotaru/core';
 import { eq } from 'drizzle-orm';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // The CLI (SI-559) against the real server: each command with --json, the way a script or another
 // agent runs it. The agent's model is the fake OpenRouter's, which answers "You said: <message>.".
-const userCli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
 const hotaru = fileURLToPath(new URL('../../cli/src/main.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const user = { email: `cli-${run}@example.test`, username: `cli${run}` };
 const title = `Glowworm census ${run}`;
 // A config of its own, never the one in your home folder.
@@ -24,26 +23,11 @@ let baseUrl: string;
 test.beforeAll(async ({ baseURL }) => {
 	baseUrl = baseURL!;
 	mkdirSync(configDir, { recursive: true });
-	execFileSync(
-		'node',
-		[
-			userCli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'CLI',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: 'e2e password long enough\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', 'CLI', '--username', user.username, '--admin'],
+		'e2e password long enough\n'
 	);
-	token = execFileSync(
-		'node',
-		[userCli, 'token', '--email', user.email, '--name', 'E2E CLI', '--scope', 'write'],
-		{ env, encoding: 'utf8' }
-	)
+	token = (await userCli(['token', '--email', user.email, '--name', 'E2E CLI', '--scope', 'write']))
 		.trim()
 		.split('\n')
 		.at(-1)!;

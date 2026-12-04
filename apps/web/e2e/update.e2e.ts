@@ -1,25 +1,20 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
+import { userCli } from './user-cli.ts';
 
 // A deploy while the app is open (SI-581): the page offers the new version, and Reload brings it
 // onto it, with the half-written chat message still there. The tests stand in for the deploy by
 // answering SvelteKit's version check with another version. Playwright can't change the worker
 // script the browser fetches for an update, so the new worker is the same file under another URL.
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const email = `update-${run}@example.test`;
 
-test.beforeAll(() => {
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', email, '--name', 'Update', '--username', `up${run}`, '--admin'],
-		{ input: password + '\n', env }
+test.beforeAll(async () => {
+	await userCli(
+		['create', '--email', email, '--name', 'Update', '--username', `up${run}`, '--admin'],
+		password + '\n'
 	);
 });
 

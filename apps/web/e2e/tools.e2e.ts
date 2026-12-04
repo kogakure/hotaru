@@ -1,22 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // The agent's tools (SI-549). The fake OpenRouter calls update_keyword for "Increase the weight of
 // <X>" and delete_keyword for "Delete the keyword <X>", then answers "Done: <the tool's result>".
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 
-function createUser(name: string) {
+async function createUser(name: string) {
 	const user = { email: `${name}-${run}@example.test`, username: `${name}${run}` };
-	execFileSync(
-		'node',
-		[cli, 'create', '--email', user.email, '--name', name, '--username', user.username, '--admin'],
-		{ input: password + '\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', name, '--username', user.username, '--admin'],
+		password + '\n'
 	);
 	return user;
 }
@@ -51,7 +46,7 @@ const keywords = async (page: Page) =>
 test('“Increase the weight of Gemini” creates the keyword, and the change can be undone (SI-549)', async ({
 	page
 }) => {
-	const user = createUser('gemini');
+	const user = await createUser('gemini');
 	await logIn(page, user.username);
 	const panel = await openAgent(page);
 	await say(page, 'Increase the weight of Gemini');
@@ -82,7 +77,7 @@ test('“Increase the weight of Gemini” creates the keyword, and the change ca
 });
 
 test('deleting waits for Confirm in the panel (SI-549)', async ({ page }) => {
-	const user = createUser('confirm');
+	const user = await createUser('confirm');
 	await logIn(page, user.username);
 	const created = await page.request.post('/api/v1/keywords', {
 		data: { name: 'Crypto', weight: -40 }
@@ -108,7 +103,7 @@ test('deleting waits for Confirm in the panel (SI-549)', async ({ page }) => {
 });
 
 test('Settings → Tools lists every tool with its description (SI-549)', async ({ page }) => {
-	const user = createUser('toollist');
+	const user = await createUser('toollist');
 	await logIn(page, user.username);
 	await page.goto('/settings');
 	// The Settings page's list, not the rail's link of the same name.

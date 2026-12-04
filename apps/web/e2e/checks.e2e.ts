@@ -1,19 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { signIn } from './sign-in.ts';
 import { run } from './run.ts';
+import { userCli } from './user-cli.ts';
 
 // Your own checks (SI-567), asked in the gate's jev call against the fake OpenRouter
 // (fake-openrouter.ts): a yes/no is yes for a title with "Sponsored"; a scale is at its left end
 // for "Left", its right end for "Right", the middle otherwise; a check doesn't apply to "Lenses".
 
-const cli = fileURLToPath(new URL('../../../packages/core/scripts/user.ts', import.meta.url));
-const env = { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH };
 const password = 'e2e password long enough';
 const user = { email: `checks-${run}@example.test`, username: `ck${run}` };
 const TEXT = '<p>A long enough article about cameras, politics and the night sky. '.repeat(3);
@@ -32,26 +29,11 @@ let sponsored: string;
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async ({ baseURL }) => {
-	execFileSync(
-		'node',
-		[
-			cli,
-			'create',
-			'--email',
-			user.email,
-			'--name',
-			'Checks',
-			'--username',
-			user.username,
-			'--admin'
-		],
-		{ input: password + '\n', env }
+	await userCli(
+		['create', '--email', user.email, '--name', 'Checks', '--username', user.username, '--admin'],
+		password + '\n'
 	);
-	const token = execFileSync(
-		'node',
-		[cli, 'token', '--email', user.email, '--name', 'E2E write', '--write'],
-		{ env, encoding: 'utf8' }
-	)
+	const token = (await userCli(['token', '--email', user.email, '--name', 'E2E write', '--write']))
 		.trim()
 		.split('\n')
 		.at(-1)!;
