@@ -85,7 +85,7 @@ jobs:
           if npm view "@kogakure/hotaru@${version}" version --registry https://registry.npmjs.org/ > /dev/null 2>&1; then
             echo "@kogakure/hotaru@${version} is already on npm; skipping."
           else
-            npm publish "$tarball" --access public --provenance --registry https://registry.npmjs.org/
+            npm publish "./$tarball" --access public --provenance --registry https://registry.npmjs.org/
           fi
 
   github:
