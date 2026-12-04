@@ -105,6 +105,8 @@ export class Pipeline {
 	#again = false;
 	#closed = false;
 	readonly #onItems = () => this.#tickSoon();
+	// A finished batch frees a slot: items still queued go now, not up to a tick later (SI-591).
+	readonly #onReady = () => void this.tick();
 
 	private constructor(
 		db: Db,
@@ -192,12 +194,16 @@ export class Pipeline {
 		return pipeline;
 	}
 
-	/** Starts the loop: a tick now, then every `tickMs`, and soon after new items arrive. */
+	/**
+	 * Starts the loop: a tick now, then every `tickMs`, soon after new items arrive, and when a
+	 * batch finishes.
+	 */
 	start() {
 		if (this.#timer || this.#closed) return;
 		this.#timer = setInterval(() => void this.tick(), this.#options.tickMs);
 		this.#timer.unref();
 		streamEvents.on('items', this.#onItems);
+		streamEvents.on('ready', this.#onReady);
 		void this.tick();
 	}
 
@@ -277,6 +283,7 @@ export class Pipeline {
 		clearTimeout(this.#soon);
 		this.#timer = undefined;
 		streamEvents.off('items', this.#onItems);
+		streamEvents.off('ready', this.#onReady);
 		await this.#ticking;
 		await this.#harness.close(context);
 	}

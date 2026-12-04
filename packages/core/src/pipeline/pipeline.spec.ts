@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import type { Storage } from '@earendil-works/pi-durable';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase, runMigrations, type Db } from '../db/client.ts';
 import { recordAiCall } from '../ai/ledger.ts';
 import {
@@ -204,6 +204,13 @@ describe('the item pipeline', () => {
 		await (await open({ stages: [stage], batchSize: 2, maxLiveBatches: 1 })).idle();
 		expect(sizes).toEqual([2, 2, 1]);
 		expect(executionCounts(db, alice).done).toBe(5);
+	});
+
+	it('forms the next batch as soon as one finishes, not at the next tick (SI-591)', async () => {
+		feed(5);
+		const stage = recordingStage('score');
+		(await open({ stages: [stage], batchSize: 2, maxLiveBatches: 1, tickMs: 3_600_000 })).start();
+		await vi.waitFor(() => expect(executionCounts(db, alice).done).toBe(5), { timeout: 5000 });
 	});
 
 	it('only queues items that arrived after it was turned on', async () => {
