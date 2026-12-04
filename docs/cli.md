@@ -94,7 +94,7 @@ Adding a command: add it to `commands` and give it a case in `cli.spec.ts`. The 
 A `v*` tag publishes the CLI: [`.github/workflows/release-cli.yml`](../.github/workflows/release-cli.yml) checks that the tag matches `apps/cli/package.json`'s version, runs the CLI's type check and tests, packs it, installs the package on its own to run `hotaru --version`, publishes it to npm with **trusted publishing** and attaches the `.tgz` to the GitHub Release. Trusted publishing means npm trusts this workflow through OpenID Connect: there is no npm token on a laptop or in the repository's secrets, and every version gets a provenance statement that links it to the commit it was built from. `publishConfig` pins the public registry, so a local npm config can't send a publish elsewhere.
 
 ```sh
-# bump "version" in apps/cli/package.json (and the other packages), add the CHANGELOG entry, merge
+# bump "version" in apps/cli/package.json (and the other packages), add the CHANGELOG entry (its heading gets the release date, not "Unreleased"), merge
 git tag v0.2.0 && git push origin v0.2.0
 ```
 
