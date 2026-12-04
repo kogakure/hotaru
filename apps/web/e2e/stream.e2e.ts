@@ -474,8 +474,9 @@ test.describe('coming back to the stream', () => {
 		const top = () =>
 			same.evaluate((el) => el.getBoundingClientRect().top, undefined, { timeout: 1000 });
 		const spot = await top();
-		// Within a pixel or two: scroll offsets are whole pixels, card tops aren't.
-		return async () => Math.abs((await top()) - spot) < 2;
+		// How far the card is from its spot, so a failure says by how much. Within a pixel or two
+		// passes: scroll offsets are whole pixels, card tops aren't.
+		return async () => Math.abs((await top()) - spot);
 	}
 
 	test('by a link, back or a reload: on a desktop, a phone and in the grid', async ({
@@ -499,7 +500,7 @@ test.describe('coming back to the stream', () => {
 				layout
 			);
 			// Unread items of their own: earlier tests read the others.
-			const inPlace = await scrolledStream(
+			const offPlace = await scrolledStream(
 				page,
 				10_000 * (n + 1) + test.info().repeatEachIndex * 100
 			);
@@ -513,18 +514,18 @@ test.describe('coming back to the stream', () => {
 			// The Stream link comes back to the same card, in the same spot.
 			await nav.getByRole('link', { name: 'Stream' }).click();
 			await expect(page).toHaveURL('/');
-			await expect.poll(inPlace).toBe(true);
+			await expect.poll(offPlace).toBeLessThan(2);
 
 			// Back from another view too.
 			await nav.getByRole('link', { name: 'Search' }).click();
 			await expect(page).toHaveURL(/\/search/);
 			await page.goBack();
-			await expect.poll(inPlace).toBe(true);
+			await expect.poll(offPlace).toBeLessThan(2);
 
 			// A reload (a new version, a phone discarding the app in the background).
 			await page.reload();
 			await hydrated(page);
-			await expect.poll(inPlace).toBe(true);
+			await expect.poll(offPlace).toBeLessThan(2);
 
 			// Leaving again while the way back still loads: the other view stays at the top, and the
 			// place is kept for next time.
@@ -543,7 +544,7 @@ test.describe('coming back to the stream', () => {
 			expect(await scrollY()).toBe(0);
 			await page.unroute(slow);
 			await nav.getByRole('link', { name: 'Stream' }).click();
-			await expect.poll(inPlace).toBe(true);
+			await expect.poll(offPlace).toBeLessThan(2);
 
 			// The reader over the stream, then a reload while it's open, then closing it. The opened
 			// item is read, so it's gone from Unread after the reload: it sits below the card, which
@@ -559,7 +560,7 @@ test.describe('coming back to the stream', () => {
 			await page.goBack();
 			await expect(page).toHaveURL('/');
 			await expect(page.getByRole('heading', { level: 1, name: 'Stream' })).toBeVisible();
-			await expect.poll(inPlace).toBe(true);
+			await expect.poll(offPlace).toBeLessThan(2);
 
 			// All is a stream of its own: never visited, it starts at the top.
 			await page.getByRole('link', { name: 'All', exact: true }).click();
@@ -577,7 +578,7 @@ test.describe('coming back to the stream', () => {
 		const page = await context.newPage();
 		await client.updatePreferences({ markReadOn: 'scroll' });
 		try {
-			const inPlace = await scrolledStream(page, 50_000);
+			const offPlace = await scrolledStream(page, 50_000);
 			const nav = page.getByRole('navigation', { name: 'Main' });
 			await nav.getByRole('link', { name: 'Search' }).click();
 			await expect(page).toHaveURL(/\/search/);
@@ -586,7 +587,7 @@ test.describe('coming back to the stream', () => {
 			deliver([item(50_100, 0), item(50_101, 0), item(50_102, 0)]);
 			await nav.getByRole('link', { name: 'Stream' }).click();
 			await expect(page).toHaveURL('/');
-			await expect.poll(inPlace).toBe(true);
+			await expect.poll(offPlace).toBeLessThan(2);
 
 			// Leaving sends the read marks; the new items were never on screen.
 			await nav.getByRole('link', { name: 'Search' }).click();
