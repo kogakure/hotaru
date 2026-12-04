@@ -41,11 +41,10 @@ export default defineConfig({
 				OPENROUTER_BASE_URL: `http://127.0.0.1:${E2E_OPENROUTER_PORT}`,
 				OPENROUTER_API_KEY: 'e2e-only-key',
 				EMAIL_OUTBOX: E2E_OUTBOX,
-				// Pushes may go to the fake push service on a local address, and new items wait five
-				// seconds, not ninety, before their push (SI-583). One second split the grouped push
-				// on slow CI runners, when two items left the pipeline more than a second apart.
+				// Pushes may go to the fake push service on a local address, and new items wait one
+				// second, not ninety, before their push (SI-583).
 				PUSH_TEST_ENDPOINT_ORIGIN: `http://127.0.0.1:${E2E_PUSH_PORT}`,
-				PUSH_BATCH_WINDOW_SECONDS: '5',
+				PUSH_BATCH_WINDOW_SECONDS: '1',
 				// The agent chat (SI-547) on an OpenAI-style model: the fake streams that format.
 				CHAT_MODEL: 'deepseek/deepseek-v4.1-flash'
 			}

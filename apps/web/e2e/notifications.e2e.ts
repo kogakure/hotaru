@@ -270,7 +270,7 @@ test('new items from chosen sources arrive as one grouped, encrypted push', asyn
 	await api.updateSubscription(chosen, { notify: true });
 	followWithItems('quiet', ['Not from a chosen source']);
 
-	// The pipeline takes them, then the push waits a few seconds for more.
+	// The pipeline takes them, then the push waits a second for more.
 	const push = await pushTo(path, 120_000);
 	const payload = keys.decrypt(push.body) as {
 		count: number;
