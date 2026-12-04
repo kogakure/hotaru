@@ -54,6 +54,8 @@ const visible = (card: Element) => {
 
 /** The restore under way. A newer one, leaving the page or the reader's own scrolling ends it. */
 let current: object | null = null;
+/** The card the last restore put back in its spot, until the reader leaves the page. */
+let restored: { key: string; card: Element; top: number } | null = null;
 /** What the reader does to scroll for themselves. */
 const OWN_SCROLLING = ['wheel', 'touchstart', 'keydown'] as const;
 
@@ -63,6 +65,16 @@ export function remember(url: Address) {
 		current = null;
 		return;
 	}
+	// Back at a place and still there: keep it as it was. Measured again, it would drift by up to a
+	// pixel with each visit, as scroll offsets are whole pixels and card tops aren't (SI-591).
+	const back = restored;
+	restored = null;
+	if (
+		back?.key === keyOf(url) &&
+		back.card.isConnected &&
+		Math.abs(back.card.getBoundingClientRect().top - back.top) < 1
+	)
+		return;
 	const anchors: [string, number][] = [];
 	for (const card of document.querySelectorAll<HTMLElement>('[data-item-id]')) {
 		if (anchors.length === 5) break;
@@ -106,11 +118,13 @@ export async function restore(url: Address) {
 				// come near it, which moves this one again: follow it until it stays.
 				for (let settle = 0; settle < 10; settle++) {
 					const off = card.getBoundingClientRect().top - top;
-					if (Math.abs(off) < 1) break;
-					window.scrollBy(0, off);
+					// Scroll offsets are whole pixels: the nearest one is within half a pixel.
+					if (Math.abs(off) <= 0.5) break;
+					window.scrollBy(0, Math.round(off));
 					await frame();
 					if (over()) return;
 				}
+				restored = { key: keyOf(url), card, top };
 				return;
 			}
 			if (!place.anchors.length || pages === MAX_PAGES || !(await placeHooks.more?.())) break;
