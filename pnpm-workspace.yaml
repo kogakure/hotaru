@@ -10,3 +10,7 @@ allowBuilds:
   # Pulled in by @earendil-works/pi-ai's provider SDKs. Neither needs its install script.
   '@google/genai': false
   protobufjs: false
+
+overrides:
+  # drizzle-kit 0.31 still loads configs through the deprecated @esbuild-kit, pinned to esbuild 0.18 (GHSA-67mh-4wv8-2f99).
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
