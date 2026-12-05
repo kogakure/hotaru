@@ -1,6 +1,6 @@
 # API and SDK
 
-Everything the app can do, the API can do too (SI-558). The web app is one client of it, next to the CLI, the TUI, cron jobs and Pi agents. They all use the typed client in `@hotaru/sdk`. The CLI is in [cli.md](cli.md), local agents over MCP in [agents.md](agents.md), the browser extension in [extension.md](extension.md). Why it's built this way: [ADR-0006](architecture/decisions/ADR-0006-one-capability-list-drives-api-sdk-and-scopes.md).
+Everything the app can do, the API can do too (SI-558). The web app is one client of it, next to the CLI, the TUI, cron jobs and Pi agents. They all use the typed client in `packages/sdk` (`@hotaru/sdk`), a workspace package bundled into each of them at build time. It isn't published on npm: outside this repository, call the REST API and use the [OpenAPI document](#reference). The CLI is in [cli.md](cli.md), local agents over MCP in [agents.md](agents.md), the browser extension in [extension.md](extension.md). Why it's built this way: [ADR-0006](architecture/decisions/ADR-0006-one-capability-list-drives-api-sdk-and-scopes.md).
 
 ## Reference
 
@@ -11,6 +11,8 @@ curl -H "Authorization: Bearer hotaru_…" https://hotaru.example.com/api/v1/ope
 ```
 
 ## The SDK
+
+The typed client is for code inside this repository: the web app, the CLI and the extension import it as `@hotaru/sdk` through the pnpm workspace (`"@hotaru/sdk": "workspace:*"`). It isn't on npm, so it can't be installed elsewhere. From your own code, call `/api/v1` directly, or generate a client from `GET /api/v1/openapi.json` ([reference](#reference)).
 
 ```ts
 import { createClient } from '@hotaru/sdk';

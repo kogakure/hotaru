@@ -183,7 +183,7 @@ The event bus lives in the one app process ([ADR-0001](architecture/decisions/AD
 
 ## API
 
-All endpoints need a session or an API token, except the starred feed. Changes need a write token. The SDK has a method for each (`@hotaru/sdk`).
+All endpoints need a session or an API token, except the starred feed. Changes need a write token. The typed client in `packages/sdk` has a method for each.
 
 | Endpoint | SDK | What it does |
 | --- | --- | --- |
