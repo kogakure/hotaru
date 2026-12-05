@@ -22,7 +22,36 @@ test.beforeAll(async () => {
 const prompt = (page: Page) =>
 	page.locator('[aria-live="polite"]').filter({ hasText: 'new version' });
 
+const t0 = Date.now();
+const log = (...a: unknown[]) => console.log('DBG', Date.now() - t0, ...a);
 async function open(page: Page, cookies: Parameters<BrowserContext['addCookies']>[0] = []) {
+	const ctx = page.context();
+	const tag = (r: { url(): string }) => r.url().includes('version.json');
+	ctx.on(
+		'request',
+		(r) => tag(r) && log('ctx req', !!r.serviceWorker(), r.frame?.() ? 'frame' : 'noframe')
+	);
+	ctx.on(
+		'response',
+		(r) =>
+			tag(r) && log('ctx res', r.status(), r.fromServiceWorker(), !!r.request().serviceWorker())
+	);
+	ctx.on('requestfailed', (r) => tag(r) && log('ctx failed', r.failure()?.errorText));
+	page.on('request', (r) => tag(r) && log('page req'));
+	page.on('response', (r) => tag(r) && log('page res', r.status()));
+	page.on('framenavigated', (f) => f === page.mainFrame() && log('nav', f.url()));
+	page.on('load', () => log('load'));
+	page.on('console', (m) => m.text().startsWith('EV') && log(m.text()));
+	await page.addInitScript(() => {
+		for (const t of ['focus', 'blur'])
+			addEventListener(t, (e) => console.log('EV', t, e.isTrusted));
+		document.addEventListener('visibilitychange', () =>
+			console.log('EV vis', document.visibilityState)
+		);
+		navigator.serviceWorker?.addEventListener('controllerchange', () =>
+			console.log('EV controllerchange')
+		);
+	});
 	await signIn(page.request, email, password);
 	// After signing in: Better Auth checks the origin of a sign-in that carries cookies.
 	await page.context().addCookies(cookies);
@@ -32,9 +61,47 @@ async function open(page: Page, cookies: Parameters<BrowserContext['addCookies']
 
 /** What SvelteKit does when the tab comes back into view: ask for the deployed version. */
 async function comeBack(page: Page) {
-	const asked = page.waitForResponse((res) => res.url().endsWith('/_app/version.json'));
+	log('comeBack');
+	const asked = page.waitForResponse((res) => res.url().endsWith('/_app/version.json'), {
+		timeout: 15_000
+	});
 	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-	return asked;
+	try {
+		return await asked;
+	} catch (e) {
+		log(
+			'HANG',
+			await page.evaluate(async () => {
+				const reg = await navigator.serviceWorker.getRegistration();
+				return JSON.stringify({
+					controller: navigator.serviceWorker.controller?.state,
+					active: reg?.active?.state,
+					installing: reg?.installing?.state,
+					waiting: reg?.waiting?.state,
+					vis: document.visibilityState,
+					focus: document.hasFocus()
+				});
+			})
+		);
+		const again = page
+			.waitForResponse((res) => res.url().endsWith('/_app/version.json'), {
+				timeout: 15_000
+			})
+			.then(
+				() => 'got',
+				() => 'none'
+			);
+		await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+		log('HANG second focus', await again);
+		const direct = await page.evaluate(() =>
+			fetch('/_app/version.json').then(
+				(r) => r.status,
+				(e) => String(e)
+			)
+		);
+		log('HANG direct fetch', direct);
+		throw e;
+	}
 }
 
 /** The deploy, as far as this page can tell: the server has another version. */
