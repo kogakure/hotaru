@@ -131,6 +131,21 @@ describe('client address', () => {
 		]);
 		expect(auth.options.advanced?.ipAddress?.ipAddressHeaders).toEqual(['x-real-ip']);
 	});
+
+	// The e2e sign-ins rely on this too: each sends an address of its own (SI-592).
+	it('limits direct sign-ins to 5 a minute per address', async () => {
+		const attempt = (address: string) =>
+			auth.handler(
+				new Request(`${auth.options.baseURL}/api/auth/sign-in/email`, {
+					method: 'POST',
+					headers: { 'content-type': 'application/json', 'x-real-ip': address },
+					body: JSON.stringify({ email: 'ada@example.test', password: 'wrong password!' })
+				})
+			);
+		for (let i = 0; i < 5; i++) expect((await attempt('10.0.0.1')).status).toBe(401);
+		expect((await attempt('10.0.0.1')).status).toBe(429);
+		expect((await attempt('10.0.0.2')).status).toBe(401);
+	});
 });
 
 describe('settings', () => {
