@@ -1,8 +1,7 @@
-import { expect, test, type Cookie, type Page } from '@playwright/test';
+import { expect, test, type Cookie, type Page } from './test.ts';
 import { addItems, setPipelineStages, subscribe, openDatabase } from '@hotaru/core';
 import { createClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
 
@@ -121,7 +120,6 @@ for (const layout of ['List', 'Grid'] as const) {
 			await page.emulateMedia({ colorScheme: theme === 'night' ? 'dark' : 'light' });
 			await page.context().addCookies(session);
 			await page.goto('/');
-			await hydrated(page);
 			const layouts = page.getByRole('group', { name: 'Layout' });
 			await layouts.getByRole('button', { name: layout }).click();
 			await expect(layouts.getByRole('button', { name: layout })).toHaveAttribute(

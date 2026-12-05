@@ -1,9 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, hydrated } from './test.ts';
 import { addItems, openDatabase, schema, setPipelineStages, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { eq } from 'drizzle-orm';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
 
@@ -109,7 +108,6 @@ test('mutes a word with a preview, keeps it in search, and brings it back (SI-55
 
 	// Off: back in the stream.
 	await page.goto('/settings/filters');
-	await hydrated(page);
 	await page.getByRole('switch', { name: 'Mute “election” anywhere on' }).uncheck();
 	await expect(
 		page.getByText('“Mute “election” anywhere” is off. Its items are back.')
@@ -119,7 +117,6 @@ test('mutes a word with a preview, keeps it in search, and brings it back (SI-55
 
 	// Deleting asks first.
 	await page.goto('/settings/filters');
-	await hydrated(page);
 	await page.getByRole('button', { name: 'Delete Mute “election” anywhere' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
 	await expect(page.getByText('No rules yet.')).toBeVisible();
@@ -162,7 +159,6 @@ test('rules over the API: a source and words, preview, change and delete (SI-554
 test('mutes everything from a source except one topic (without words)', async ({ page }) => {
 	await logIn(page);
 	await page.goto('/settings/filters');
-	await hydrated(page);
 	await page.getByLabel('Kind of condition 1').selectOption('source');
 	await page
 		.getByRole('group', { name: 'Condition 1' })
@@ -188,7 +184,6 @@ test('mutes everything from a source except one topic (without words)', async ({
 
 	// Editing shows the condition as it was saved.
 	await page.goto('/settings/filters');
-	await hydrated(page);
 	await page.getByRole('button', { name: `Edit ${name}` }).click();
 	await expect(page.getByLabel('Kind of condition 2')).toHaveValue('without');
 	await expect(page.getByLabel('Words to keep')).toHaveValue('election');

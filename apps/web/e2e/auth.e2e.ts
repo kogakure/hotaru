@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { createClient, HotaruApiError } from '@hotaru/sdk';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';

@@ -1,12 +1,11 @@
 // Push notifications and the app badge (SI-583). A fake push service on a local port takes the
 // app's pushes and decrypts them with the browser key the test made, as a browser would.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, hydrated, written } from './test.ts';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, type HotaruClient } from '@hotaru/sdk';
 import { createDecipheriv, createECDH, createHmac, randomBytes, type ECDH } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import { E2E_DATABASE_PATH, E2E_PUSH_PORT } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { signIn } from './sign-in.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
@@ -205,7 +204,6 @@ test('settings: everything off at first, the badge and what notifies are saved',
 	await expect.poll(async () => (await api.notificationSettings()).minSignal).toBe(0.5);
 
 	await page.reload();
-	await hydrated(page);
 	await expect(badge).toBeChecked();
 	await expect(chosen).toBeChecked();
 	await expect(page.getByLabel(/Minimum Signal/)).toHaveValue('0.5');
@@ -226,7 +224,6 @@ test('a source’s “Notify me”, in the list and in its settings', async ({ p
 	const subscriptionId = followWithItems('bells', []);
 	await signIn(page.request, user.email, password);
 	await page.goto('/sources');
-	await hydrated(page);
 
 	const bell = page.getByRole('button', { name: `Notify me about bells ${run}` });
 	await expect(bell).toHaveAttribute('aria-pressed', 'false');
@@ -280,7 +277,10 @@ test('new items from chosen sources arrive as one grouped, encrypted push', asyn
 	expect(payload.items.map((i) => i.title).sort()).toEqual(['First firefly', 'Second firefly']);
 	expect(payload.badge).toBeGreaterThanOrEqual(2);
 	expect(push.headers.topic).toBe('hotaru-items');
-	expect((await api.pushDevices()).find((d) => d.id === device.id)?.lastUsedAt).not.toBeNull();
+	// The server notes the use once the push service has answered, after the push got here.
+	await expect
+		.poll(async () => (await api.pushDevices()).find((d) => d.id === device.id)?.lastUsedAt)
+		.not.toBeNull();
 	await api.updateNotificationSettings({ onlyChosenSources: false, badge: false });
 	await api.removePushDevice(device.id);
 });
@@ -308,7 +308,6 @@ test.describe('in the browser', () => {
 		await fakePushManager(page, endpoint, keys);
 		await signIn(page.request, user.email, password);
 		await page.goto('/settings/notifications');
-		await hydrated(page);
 
 		const push = page.getByRole('switch', { name: /Push notifications on this device/ });
 		await expect(push).not.toBeChecked();
@@ -317,13 +316,13 @@ test.describe('in the browser', () => {
 		const devices = page.getByRole('list', { name: 'Devices' });
 		await expect(devices.getByRole('listitem')).toHaveCount(1);
 		await expect(devices).toContainText('This device');
+		await written(page);
 		expect((await api.pushDevices()).map((d) => d.label)).toEqual([
 			expect.stringContaining('Chrome')
 		]);
 
 		// Still on after a reload: the browser's subscription and the device match.
 		await page.reload();
-		await hydrated(page);
 		await expect(push).toBeChecked();
 
 		await page.getByRole('button', { name: 'Send a test notification' }).click();
@@ -338,6 +337,7 @@ test.describe('in the browser', () => {
 		await push.uncheck();
 		await expect(page.getByRole('status').filter({ hasText: 'Push is off' })).toBeVisible();
 		await expect(devices).toHaveCount(0);
+		await written(page);
 		expect(await api.pushDevices()).toEqual([]);
 	});
 
@@ -356,7 +356,6 @@ test.describe('in the browser', () => {
 		});
 		await cdp.send('ServiceWorker.enable');
 		await page.goto('/');
-		await hydrated(page);
 		const registrationId = await registration;
 
 		const deliver = (payload: unknown) =>

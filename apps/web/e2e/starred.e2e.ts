@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, itemSaved } from './test.ts';
 import { addItems, openDatabase, subscribe, type NewItem, setPipelineStages } from '@hotaru/core';
 import { createClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
@@ -60,8 +60,7 @@ test('starred items appear in the Starred view, most recently starred first', as
 
 	await page.getByRole('link', { name: 'Unread', exact: true }).click();
 	// Item 3 first, then item 1: the order of starring, not of publishing.
-	const saved = () =>
-		page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/items/'));
+	const saved = () => itemSaved(page, 'starred');
 	let save = saved();
 	await card(page, 3).getByRole('button', { name: 'Star', exact: true }).click();
 	await save;

@@ -1,5 +1,4 @@
-import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
-import { hydrated } from './hydrated.ts';
+import { expect, test, type BrowserContext, type Page, type Request, hydrated } from './test.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
 import { userCli } from './user-cli.ts';
@@ -41,7 +40,6 @@ async function open(page: Page, cookies: Parameters<BrowserContext['addCookies']
 	// After signing in: Better Auth checks the origin of a sign-in that carries cookies.
 	await page.context().addCookies(cookies);
 	await page.goto('/');
-	await hydrated(page);
 }
 
 /**
@@ -150,7 +148,6 @@ for (const start of ['loaded under a worker', 'opened on the first visit']) {
 			.toMatch(/\/service-worker\.js$/);
 		if (start === 'loaded under a worker') {
 			await page.reload();
-			await hydrated(page);
 		}
 		await expect(page.locator('html[data-reloads-on-takeover]')).toHaveCount(
 			start === 'loaded under a worker' ? 1 : 0
@@ -198,7 +195,6 @@ test('Later hides the prompt, also with Escape (SI-581)', async ({ page }) => {
 
 	// The same with the keyboard, on the next deploy check after a reload.
 	await page.reload();
-	await hydrated(page);
 	await comeBack(page);
 	await expect(later).toBeVisible();
 	await later.focus();

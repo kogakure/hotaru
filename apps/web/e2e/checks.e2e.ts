@@ -1,8 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, written } from './test.ts';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { signIn } from './sign-in.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
@@ -137,7 +136,6 @@ test('cards show each answer as an icon, hidden where the check doesn’t apply'
 }) => {
 	await logIn(page);
 	await page.goto('/');
-	await hydrated(page);
 	const card = (title: string) => page.getByRole('article').filter({ hasText: title });
 
 	const left = card('Left wing op-ed').getByRole('button', { name: /^Politics:/ });
@@ -160,7 +158,6 @@ test('cards show each answer as an icon, hidden where the check doesn’t apply'
 test('the order menu filters and sorts the stream by a check', async ({ page }) => {
 	await logIn(page);
 	await page.goto('/?show=all');
-	await hydrated(page);
 	await page.getByTitle('Sort and filter by score').click();
 	const row = page.getByRole('navigation', { name: 'By your check Politics' });
 	await row.getByRole('link', { name: 'Right', exact: true }).click();
@@ -170,7 +167,6 @@ test('the order menu filters and sorts the stream by a check', async ({ page }) 
 	await expect(page.getByTitle('Sort and filter by score')).toContainText('Politics: Right');
 
 	await page.goto('/?show=all');
-	await hydrated(page);
 	await page.getByTitle('Sort and filter by score').click();
 	await page
 		.getByRole('navigation', { name: 'By your check Politics' })
@@ -188,7 +184,6 @@ test('a check is tried on recent items, then added, edited and deleted in the se
 }) => {
 	await logIn(page);
 	await page.goto('/settings/checks');
-	await hydrated(page);
 	await expect(page.getByRole('listitem', { name: 'Politics' })).toContainText(
 		'Scale: Left to Right, 5 levels'
 	);
@@ -214,6 +209,7 @@ test('a check is tried on recent items, then added, edited and deleted in the se
 	await expect(page.getByRole('status').filter({ hasText: 'Added “Camp”' })).toBeVisible();
 	const camp = page.getByRole('listitem', { name: 'Camp' });
 	await expect(camp).toContainText('Choice: Optimists, Skeptics');
+	await written(page);
 	expect((await api.checks()).map((c) => c.name)).toEqual(['Sponsored', 'Politics', 'Camp']);
 
 	await camp.getByRole('button', { name: 'Move Camp up' }).click();
@@ -229,6 +225,7 @@ test('a check is tried on recent items, then added, edited and deleted in the se
 	await page.getByRole('button', { name: 'Delete Camps' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
 	await expect(page.getByRole('listitem', { name: 'Camps' })).toHaveCount(0);
+	await written(page);
 	expect((await api.checks()).map((c) => c.name)).toEqual(['Sponsored', 'Politics']);
 });
 
@@ -236,7 +233,6 @@ test('turning a check off hides its icons', async ({ page }) => {
 	await api.updateCheck(sponsored, { enabled: false });
 	await logIn(page);
 	await page.goto('/?show=all');
-	await hydrated(page);
 	await expect(page.getByRole('button', { name: /^Sponsored:/ })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: /^Politics:/ }).first()).toBeVisible();
 	await api.updateCheck(sponsored, { enabled: true });

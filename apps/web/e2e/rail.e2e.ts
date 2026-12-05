@@ -1,5 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
-import { hydrated } from './hydrated.ts';
+import { expect, test, type Page } from './test.ts';
 import { signIn } from './sign-in.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
@@ -25,7 +24,6 @@ for (const [device, viewport] of [
 		await page.setViewportSize(viewport);
 		await signIn(page.request, user.email, password);
 		await page.goto('/sources');
-		await hydrated(page);
 
 		const nav = rail(page);
 		const before = (await nav.boundingBox())!.width;
@@ -43,7 +41,6 @@ for (const [device, viewport] of [
 
 		// The server renders the collapsed rail after a reload: the cookie is on the device.
 		await page.reload();
-		await hydrated(page);
 		await expect(rail(page).getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
 		expect((await rail(page).boundingBox())!.width).toBeLessThan(before);
 
@@ -65,7 +62,6 @@ test('orders the rail, links only Settings, and every settings page leads back',
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await signIn(page.request, user.email, password);
 	await page.goto('/');
-	await hydrated(page);
 
 	const nav = rail(page);
 	await expect(nav.getByRole('link')).toHaveText([
@@ -130,7 +126,6 @@ test('keeps the end of every page clear of the tab bar on a phone', async ({ pag
 	await signIn(page.request, user.email, password);
 	for (const path of ['/stats', '/settings', '/sources']) {
 		await page.goto(path);
-		await hydrated(page);
 		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 		const main = (await page.locator('.page > main').boundingBox())!;
 		const tabs = (await page.locator('nav.tabs').boundingBox())!;

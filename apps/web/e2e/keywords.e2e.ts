@@ -1,8 +1,7 @@
-import { expect, test, type Cookie, type Page } from '@playwright/test';
+import { expect, test, type Cookie, type Page, hydrated, written } from './test.ts';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
 import { userCli } from './user-cli.ts';
@@ -199,5 +198,6 @@ test('weighs, pauses and renames keywords under Settings → Keywords', async ({
 	await expect(page.getByRole('status').filter({ hasText: 'Renamed' })).toHaveText(
 		'Renamed “Night sky” to “Night skies”.'
 	);
+	await written(page);
 	expect((await api.keywords()).map((k) => k.name)).toContain('Night skies');
 });

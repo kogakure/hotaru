@@ -52,6 +52,8 @@ pnpm dev                 # http://localhost:5173, database in apps/web/data/hota
 
 Migrations run when the server starts. CI (`.github/workflows/ci.yml`) runs lint, type checks, unit tests, the build, the Playwright tests and a Docker image test (health, data across restarts, backup and restore) on every pull request and on every push to `master`.
 
+Playwright specs (`apps/web/e2e/*.e2e.ts`) import `test` and `expect` from `./test.ts`, not from `@playwright/test`: it holds a test back until the page is hydrated and its client navigation has loaded. On CI a failed test runs once more; one that then passes is flaky, and the Playwright job lists it under “Flaky tests” in its log and on the run’s summary page. Locally there is no retry.
+
 The interface follows one design system: tokens, components and the app shell are described in [apps/web/DESIGN.md](apps/web/DESIGN.md), and every component is on the `/design` page of a running app.
 
 ### Workspace

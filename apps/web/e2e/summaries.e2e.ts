@@ -1,4 +1,4 @@
-import { expect, test, type Cookie, type Page } from '@playwright/test';
+import { expect, test, type Cookie, type Page, written } from './test.ts';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
@@ -186,6 +186,7 @@ test('sets the summary language under Settings → AI → Summaries', async ({ p
 	await page.getByLabel('Write summaries in').selectOption({ label: 'Japanese' });
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('status')).toHaveText('Saved.');
+	await written(page);
 	expect((await api.summarySettings()).language).toBe('ja');
 
 	// The item keeps the summary it has until it's summarized again.

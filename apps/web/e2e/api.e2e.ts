@@ -1,5 +1,5 @@
 // The capability list decides what each token may do (SI-558). docs/api.md
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 import { createClient, type ApiTokenScope } from '@hotaru/sdk';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';

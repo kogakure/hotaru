@@ -1,4 +1,4 @@
-import { devices, expect, test, type Cookie, type Page } from '@playwright/test';
+import { devices, expect, test, type Cookie, type Page, hydrated } from './test.ts';
 import {
 	addItems,
 	assignKeywords,
@@ -10,7 +10,6 @@ import {
 } from '@hotaru/core';
 import { createClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
 
@@ -105,7 +104,6 @@ test.beforeAll(async ({ baseURL, browser }) => {
 async function logIn(page: Page, path = '/') {
 	await page.context().addCookies(session);
 	await page.goto(path);
-	await hydrated(page);
 }
 
 const wall = (page: Page) => page.getByRole('list', { name: /Items/ });

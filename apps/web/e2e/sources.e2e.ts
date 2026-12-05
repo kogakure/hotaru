@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 import { openDatabase, schema, subscribe } from '@hotaru/core';
 import { eq } from 'drizzle-orm';
 import { createClient } from '@hotaru/sdk';
@@ -71,7 +71,7 @@ test('subscriptions and refresh through the API', async ({ baseURL, request }) =
 	).toBe(401);
 });
 
-async function logIn(page: import('@playwright/test').Page) {
+async function logIn(page: import('./test.ts').Page) {
 	await page.goto('/login');
 	await page.getByLabel('Email or username').fill(user.username);
 	await page.getByLabel('Password').fill(password);

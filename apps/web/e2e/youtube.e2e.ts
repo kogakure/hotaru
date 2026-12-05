@@ -1,9 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import {
 	addItems,
 	channelFeedUrl,
 	openDatabase,
 	schema,
+	setPipelineStages,
 	subscribe,
 	type NewItem
 } from '@hotaru/core';
@@ -50,6 +51,9 @@ test.beforeAll(async ({ baseURL }) => {
 	const { user: me } = await client.me();
 	const { db, sqlite } = openDatabase(E2E_DATABASE_PATH);
 	try {
+		// The extract stage would look for the videos' transcripts, find none, and might store that
+		// after the transcript below is in place.
+		setPipelineStages(db, me.id, { extract: false });
 		const { source } = subscribe(db, me.id, {
 			type: 'youtube',
 			url: `https://www.youtube.com/feeds/videos.xml?channel_id=UCe2e${run}`,

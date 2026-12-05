@@ -1,8 +1,7 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page, hydrated, written } from './test.ts';
 import { addItems, openDatabase, subscribe, type NewItem, setPipelineStages } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { ownAddress, signIn as signInEmail } from './sign-in.ts';
 import { userCli } from './user-cli.ts';
@@ -112,6 +111,7 @@ test('the stream pages through items, opens the reader and keeps read state', as
 	// m marks the selected item unread again; the server agrees.
 	await page.keyboard.press('m');
 	await expect(page.getByText('45 unread', { exact: true })).toBeVisible();
+	await written(page);
 	const second = (await client.stream({ limit: 2 })).items[1]!;
 	expect(second.title).toBe('Stream item 2');
 	expect(second.readAt).toBeNull();
@@ -130,8 +130,10 @@ test('hovering cards leaves them unread; opening an item page reads it', async (
 
 	// Hovering a card preloads its item page; that must not count as reading it.
 	for (const n of [3, 4, 5, 6]) {
+		// Waiting from before the hover: a quick answer would be missed after it.
+		const preloaded = page.waitForResponse((res) => res.url().includes('/items/'));
 		await cards(page).nth(n).hover();
-		await page.waitForResponse((res) => res.url().includes('/items/'));
+		await preloaded;
 	}
 	await page.waitForTimeout(2000);
 	expect((await client.stream({ unread: true, limit: 1 })).unreadCount).toBe(unreadBefore);
@@ -270,6 +272,7 @@ test('a tag filters the stream, mark all as read stays inside it, and the header
 	await expect(cards(page)).toHaveCount(0);
 
 	// The rest of the stream is untouched.
+	await written(page);
 	expect((await client.stream({ unread: true, limit: 1 })).unreadCount).toBe(otherUnread);
 	await page.getByLabel('Filter by tag').selectOption({ label: 'All tags' });
 	await expect(page).not.toHaveURL(/tag=/);
@@ -462,7 +465,6 @@ test.describe('coming back to the stream', () => {
 	async function scrolledStream(page: Page, first: number) {
 		deliver(Array.from({ length: 45 }, (_, i) => item(first + i, i)));
 		await page.goto('/');
-		await hydrated(page);
 		// Past the first page (30 cards): coming back has to load the next one again.
 		await page.getByRole('button', { name: 'Load more' }).scrollIntoViewIfNeeded();
 		await expect(cards(page).nth(36)).toBeAttached();
@@ -472,12 +474,13 @@ test.describe('coming back to the stream', () => {
 			has: page.getByRole('heading', { name: title, exact: true })
 		});
 		await card.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 300));
-		const top = () =>
-			same.evaluate((el) => el.getBoundingClientRect().top, undefined, { timeout: 1000 });
+		const top = (timeout?: number) =>
+			same.evaluate((el) => el.getBoundingClientRect().top, undefined, { timeout });
 		const spot = await top();
 		// How far the card is from its spot, so a failure says by how much. Within a pixel or two
-		// passes: scroll offsets are whole pixels, card tops aren't.
-		return async () => Math.abs((await top()) - spot);
+		// passes: scroll offsets are whole pixels, card tops aren't. Infinity while the card's page
+		// still loads: a poll goes on, where a throw would end it.
+		return async () => Math.abs((await top(1000).catch(() => Infinity)) - spot);
 	}
 
 	test('by a link, back or a reload: on a desktop, a phone and in the grid', async ({
@@ -525,7 +528,6 @@ test.describe('coming back to the stream', () => {
 
 			// A reload (a new version, a phone discarding the app in the background).
 			await page.reload();
-			await hydrated(page);
 			await expect.poll(offPlace).toBeLessThan(2);
 
 			// Leaving again while the way back still loads: the other view stays at the top, and the

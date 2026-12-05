@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { addItems, openDatabase, subscribe, type NewItem, setPipelineStages } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
@@ -63,13 +63,8 @@ test('search finds items as you type, highlights hits and keeps the search in th
 }) => {
 	await logIn(page);
 	// "/" opens the search from anywhere, with the field focused.
-	// (Retried: the server-rendered stream shows before the shortcuts are hydrated.)
-	await expect(async () => {
-		await page.keyboard.press('/');
-		await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible({
-			timeout: 1000
-		});
-	}).toPass();
+	await page.keyboard.press('/');
+	await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible();
 	const field = page.getByRole('searchbox', { name: 'Search for' });
 	await expect(field).toBeFocused();
 

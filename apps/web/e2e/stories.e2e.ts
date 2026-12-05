@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, itemSaved } from './test.ts';
 import {
 	addItems,
 	joinStory,
@@ -108,9 +108,7 @@ test('shows a story as one card with its other sources, and splits an item off (
 	await second.click();
 	await expect(page.getByRole('heading', { level: 1, name: titles.second })).toBeVisible();
 	await expect(page.getByRole('link', { name: titles.first })).toBeVisible();
-	const saved = page.waitForResponse(
-		(r) => r.request().method() === 'PATCH' && r.url().includes('/items/')
-	);
+	const saved = itemSaved(page, 'storySplit');
 	await page.getByRole('button', { name: 'Split from story' }).click();
 	await saved;
 	await expect(page.getByText('You split this item from its story.')).toBeVisible();

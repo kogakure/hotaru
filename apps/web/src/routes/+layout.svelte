@@ -3,7 +3,7 @@
 	import '#lib/styles/tokens.css';
 	import '#lib/styles/base.css';
 	import favicon from '#lib/assets/favicon.svg';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { SPLASH_SCREENS } from '#lib/brand/splash-screens.ts';
 	import { preferences } from '#lib/preferences.svelte.ts';
 	import type { LayoutProps } from './$types';
@@ -11,6 +11,12 @@
 	let { children }: LayoutProps = $props();
 
 	$effect(() => preferences.persist());
+
+	// The page's buttons work while this is set: on from hydration (a layout's effects run after
+	// its page's), off while a client navigation loads. e2e specs wait for it (e2e/test.ts).
+	$effect(() => {
+		document.documentElement.toggleAttribute('data-hydrated', !navigating.to);
+	});
 
 	// Link previews need absolute image URLs (see brand/ for how the cards are made).
 	const description = 'Small signals of light in the dark: a personal news reader.';

@@ -1,5 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
-import { hydrated } from './hydrated.ts';
+import { expect, test, type Page, hydrated } from './test.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
 
@@ -39,7 +38,6 @@ test('two tabs show the same conversation as the agent answers (SI-547)', async 
 	// A second tab: the panel is open there too (the device remembers), on the same chat.
 	const other = await page.context().newPage();
 	await other.goto('/');
-	await hydrated(other);
 	await expect(other.getByRole('region', { name: 'Agent' })).toBeVisible();
 
 	await panel.getByLabel('Message to the agent').fill('Hello fireflies');

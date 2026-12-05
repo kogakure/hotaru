@@ -50,6 +50,12 @@ export default defineConfig({
 			}
 		}
 	],
-	use: { baseURL: 'http://localhost:4173' },
+	// One retry on CI only: a test that passes on it counts as flaky, and the job lists it
+	// (.github/workflows/ci.yml). Locally a flaky test fails, so it gets fixed.
+	retries: process.env.CI ? 1 : 0,
+	reporter: process.env.CI
+		? [['list'], ['json', { outputFile: 'test-results/results.json' }]]
+		: 'list',
+	use: { baseURL: 'http://localhost:4173', trace: 'on-first-retry' },
 	testMatch: '**/*.e2e.{ts,js}'
 });

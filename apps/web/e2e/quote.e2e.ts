@@ -1,8 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, hydrated } from './test.ts';
 import { addItems, openDatabase, schema, setPipelineStages, subscribe } from '@hotaru/core';
 import { eq } from 'drizzle-orm';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
 

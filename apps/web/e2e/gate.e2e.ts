@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, written } from './test.ts';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
@@ -181,6 +181,7 @@ test('Settings → Gate keeps the interests and the threshold', async ({ page })
 
 	// Saving sorts the interests.
 	await expect(page.getByLabel('One per line')).toHaveValue('The night sky\nTypography');
+	await written(page);
 	expect(await api.gateSettings()).toMatchObject({
 		interests: 'The night sky\nTypography',
 		readerInterests: ['The night sky', 'Typography'],

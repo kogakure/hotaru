@@ -1,9 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, hydrated } from './test.ts';
 import { addItems, openDatabase, schema, setPipelineStages, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { eq } from 'drizzle-orm';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
 
@@ -107,7 +106,6 @@ test('a rule marks new items read and stars them, and leaves the old ones', asyn
 	expect(await entry(`Glow worms ${run}`)).toMatchObject({ readAt: null, starredAt: null });
 
 	await page.reload();
-	await hydrated(page);
 	await expect(page.getByRole('listitem', { name })).toContainText(/On · Ran on 1 item, last /);
 
 	// Off: new items are left alone.

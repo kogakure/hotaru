@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { addItems, openDatabase, subscribe, setPipelineStages } from '@hotaru/core';
 import { createClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
@@ -81,11 +81,8 @@ test('the reader offers the full article for a teaser, and explains a failure', 
 	await expect(reader.getByText('The feed only has this excerpt.').or(failure)).toBeVisible();
 
 	// The f key loads it; the private address fails, and the reader says why.
-	// (Retried: under load the reader can show before its shortcuts are hydrated.)
-	await expect(async () => {
-		await page.keyboard.press('f');
-		await expect(failure).toBeVisible({ timeout: 1000 });
-	}).toPass();
+	await page.keyboard.press('f');
+	await expect(failure).toBeVisible();
 	await expect(reader.getByRole('link', { name: 'Read it on the original site' })).toHaveAttribute(
 		'href',
 		`http://127.0.0.1:9/${run}/article`

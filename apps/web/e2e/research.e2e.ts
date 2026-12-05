@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, hydrated } from './test.ts';
 import {
 	addItems,
 	joinStory,
@@ -10,7 +10,6 @@ import {
 } from '@hotaru/core';
 import { eq } from 'drizzle-orm';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
 
@@ -81,7 +80,6 @@ test('Check claims compares the item with its story, and the card shows the resu
 }) => {
 	await logIn(page);
 	await page.goto(`/items/${firstId}`);
-	await hydrated(page);
 	const section = page.getByRole('region', { name: 'Claim check' });
 	await expect(section).toContainText('Not checked yet');
 	await section.getByRole('button', { name: 'Check claims' }).click();

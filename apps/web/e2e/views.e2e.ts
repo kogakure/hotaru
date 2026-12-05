@@ -1,8 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, hydrated } from './test.ts';
 import { addItems, openDatabase, schema, setPipelineStages, subscribe } from '@hotaru/core';
 import { and, eq } from 'drizzle-orm';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
 
@@ -157,7 +156,6 @@ test('a filtered stream pins as a view, which can be edited by hand with a previ
 }) => {
 	await logIn(page);
 	await page.goto('/?show=all&sort=signal&minSignal=0.75');
-	await hydrated(page);
 	await page.getByRole('button', { name: 'Pin as view' }).click();
 
 	await expect(page).toHaveURL(/\/views\/[\w-]+$/);

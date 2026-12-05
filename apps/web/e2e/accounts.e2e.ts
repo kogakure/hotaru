@@ -1,7 +1,6 @@
 // Accounts on a shared instance (SI-563): a person's own Account page (usage, export, deleting
 // it) and the admin's Accounts page (suspending, limits).
-import { expect, test } from '@playwright/test';
-import { hydrated } from './hydrated.ts';
+import { expect, test, hydrated } from './test.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
 import { userCli } from './user-cli.ts';

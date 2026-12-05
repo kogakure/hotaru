@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { addItems, openDatabase, schema, subscribe } from '@hotaru/core';
 import { createClient, statsResponse, type HotaruClient } from '@hotaru/sdk';
 import { eq } from 'drizzle-orm';

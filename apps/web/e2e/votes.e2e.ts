@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, itemSaved, written } from './test.ts';
 import {
 	addItems,
 	openDatabase,
@@ -68,8 +68,7 @@ const up = (page: Page, n: number) =>
 	card(page, n).getByRole('button', { name: 'More of this', exact: true });
 const down = (page: Page, n: number) =>
 	card(page, n).getByRole('button', { name: /^Less of this/ });
-const saved = (page: Page) =>
-	page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/items/'));
+const saved = (page: Page) => itemSaved(page, 'vote', 'voteReason');
 
 function storedVotes() {
 	const { db, sqlite } = openDatabase(E2E_DATABASE_PATH);
@@ -125,6 +124,7 @@ test('votes on cards, with a reason on a downvote, stay after a reload (SI-544)'
 	await save;
 	await expect(up(page, 2)).toHaveAttribute('aria-pressed', 'true');
 	await expect(down(page, 2)).toHaveAttribute('aria-pressed', 'false');
+	await written(page);
 	expect(storedVotes()).toMatchObject([{ vote: 1, reason: null }]);
 });
 
@@ -148,5 +148,6 @@ test('the reader votes too, and Skip closes the question without a reason', asyn
 
 	await page.keyboard.press('Escape');
 	await expect(down(page, 3)).toHaveAttribute('aria-pressed', 'true');
+	await written(page);
 	expect(storedVotes().find((v) => v.vote === -1)).toMatchObject({ reason: null });
 });

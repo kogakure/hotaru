@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import {
 	addItems,
 	openDatabase,
@@ -224,7 +224,9 @@ test('sends items on to Readwise Reader and MyMind: connect, route, send by hand
 	await page.goto('/settings/readwise');
 	const latest = page.locator('.recent');
 	await expect(latest.getByText('Forward test item 2')).toBeVisible();
-	await expect(latest.getByText('Waiting for the text')).toBeVisible();
+	// Item 1 waits for its text until the pipeline has extracted it, then it's queued: either may
+	// come first.
+	await expect(latest.getByText(/^(Waiting for the text|Queued)/)).toBeVisible();
 
 	// A rule sends new items to MyMind, whatever the routing says.
 	await page.goto('/settings/rules');

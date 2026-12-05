@@ -36,6 +36,16 @@ export default defineConfig(
 		}
 	},
 	{
+		// A spec that takes Playwright's own `test` acts on pages before they're hydrated.
+		files: ['apps/web/e2e/*.e2e.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{ paths: [{ name: '@playwright/test', message: 'Import from ./test.ts instead.' }] }
+			]
+		}
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

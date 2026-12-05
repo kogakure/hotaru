@@ -1,10 +1,9 @@
 // Changing your password in Settings → Account, and resetting a forgotten one by email (SI-579).
 // Each test makes its own account, so the shared e2e user's password never changes.
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext } from './test.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { E2E_OUTBOX } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { ownAddress, signIn } from './sign-in.ts';
 import { userCli } from './user-cli.ts';
@@ -40,7 +39,6 @@ test('a user changes their password; other sessions end, this one goes on', asyn
 	expect((await other.request.get('/api/v1/me')).ok()).toBe(true);
 
 	await page.goto('/settings/account');
-	await hydrated(page);
 	const current = page.getByLabel('Current password');
 	const fresh = page.getByLabel('New password', { exact: true });
 	const confirm = page.getByLabel('Confirm new password');

@@ -1,5 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
-import { hydrated } from './hydrated.ts';
+import { expect, test, type Page, hydrated } from './test.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
 
@@ -67,7 +66,6 @@ test('“Increase the weight of Gemini” creates the keyword, and the change ca
 
 	// Settings → Tools lists both changes; undo the newest.
 	await page.goto('/settings/tools');
-	await hydrated(page);
 	const changes = page.getByRole('region', { name: 'Changes by the agent' });
 	await expect(changes.getByText('Gemini: weight +25 → +50')).toBeVisible();
 	await expect(changes.getByText('New keyword Gemini, weight +25')).toBeVisible();

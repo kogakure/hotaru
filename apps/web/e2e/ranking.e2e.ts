@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, written } from './test.ts';
 import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
@@ -159,6 +159,7 @@ test('Settings → Ranking changes the factors', async ({ page }) => {
 	await page.getByLabel('An item loses one point every').selectOption({ label: '2 days' });
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Saved. For you ranks with it now.')).toBeVisible();
+	await written(page);
 	expect(await api.rankingSettings()).toMatchObject({ keywords: 1.25, halfLifeHours: 48 });
 
 	await page.getByRole('button', { name: 'Reset to defaults' }).click();

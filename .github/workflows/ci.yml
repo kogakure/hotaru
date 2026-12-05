@@ -53,7 +53,16 @@ jobs:
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --filter @hotaru/web exec playwright install-deps chromium
       - run: pnpm test:e2e
-      - if: failure()
+      # A flaky test passed on its retry, so the job is green: this names it, in the log and on
+      # the run's summary page. Its trace is in the artifact below.
+      - name: Flaky tests
+        if: ${{ !cancelled() }}
+        run: |
+          jq -r '"Playwright: \(.stats.expected) passed, \(.stats.flaky) flaky, \(.stats.unexpected) failed",
+            (.. | objects | select(has("tests") and has("file"))
+              | select(any(.tests[]; .status == "flaky")) | "- flaky: \(.file):\(.line) \(.title)")' \
+            apps/web/test-results/results.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report

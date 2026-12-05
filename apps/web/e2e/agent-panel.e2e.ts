@@ -1,5 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
-import { hydrated } from './hydrated.ts';
+import { expect, test, type Page } from './test.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
 import { userCli } from './user-cli.ts';
@@ -47,7 +46,6 @@ for (const reader of readers) {
 		// Better Auth checks the origin of a sign-in that carries cookies.
 		await page.context().addCookies([{ name: 'hotaru-agent', value: 'open', url: baseURL! }]);
 		await page.goto('/');
-		await hydrated(page);
 
 		const panel = page.getByRole('region', { name: 'Agent' });
 		const toggle = page.getByRole('button', { name: 'Agent', exact: true });
@@ -65,7 +63,6 @@ for (const reader of readers) {
 
 		// It stays closed after a reload, and opens and closes again.
 		await page.reload();
-		await hydrated(page);
 		await expect(panel).toHaveCount(0);
 		await toggle.click();
 		await expect(panel).toBeVisible();

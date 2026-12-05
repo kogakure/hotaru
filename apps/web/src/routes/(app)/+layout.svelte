@@ -22,9 +22,6 @@
 		const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 		document.cookie = `${TIME_ZONE_COOKIE}=${encodeURIComponent(zone)}; path=/; max-age=31536000; samesite=lax`;
 		browserZone = zone;
-		// The page's buttons work from here on: e2e specs wait for this (e2e/hydrated.ts). A layout
-		// mounts after its page, so the page is hydrated too.
-		document.documentElement.dataset.hydrated = '';
 	});
 
 	// The agent panel (SI-547): open or closed per device, in a cookie the server reads too.

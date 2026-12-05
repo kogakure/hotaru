@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 import { createClient, HotaruApiError } from '@hotaru/sdk';
 import { readFile } from 'node:fs/promises';
 import { run } from './run.ts';

@@ -1,11 +1,10 @@
 // Registration (off, by invite, open with email confirmation) and a reader's own OpenRouter key
 // (SI-564). The registration mode belongs to the whole instance, so every test that depends on it
 // is in this file, and the file runs its tests one after another.
-import { expect, test } from '@playwright/test';
+import { expect, test, hydrated } from './test.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { E2E_OPENROUTER_PORT, E2E_OUTBOX } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
 import { userCli } from './user-cli.ts';
@@ -70,7 +69,6 @@ test('registration does not exist while it is off', async ({ request }) => {
 test('an admin invites someone, who registers with the link once', async ({ page, browser }) => {
 	await signIn(page.request, admin.email, password);
 	await page.goto('/settings/accounts');
-	await hydrated(page);
 	await page.getByRole('radio', { name: /Invite only/ }).check();
 	await expect(page.getByRole('radio', { name: /Invite only/ })).toBeChecked();
 
@@ -190,7 +188,6 @@ test('a reader without a key of their own has AI off, and is shown where to add 
 }) => {
 	await signIn(page.request, reader.email, password);
 	await page.goto('/');
-	await hydrated(page);
 	const toggle = page.getByRole('button', { name: 'Agent', exact: true });
 	if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
 	const panel = page.getByRole('region', { name: 'Agent' });
@@ -231,7 +228,6 @@ test('a reader’s chat goes out with their own OpenRouter key', async ({ page }
 	const key = `sk-or-e2e-${run}-own-key-9z9z`;
 	await signIn(page.request, reader.email, password);
 	await page.goto('/settings/costs');
-	await hydrated(page);
 
 	await page.getByLabel('OpenRouter API key').fill('sk-or-not-accepted-by-the-fake');
 	await page.getByRole('button', { name: 'Save key' }).click();
@@ -274,7 +270,6 @@ test('a refused own key shows in the chat and on Settings → Costs (SI-576)', a
 	expect(set.ok()).toBe(true);
 
 	await page.goto('/');
-	await hydrated(page);
 	const toggle = page.getByRole('button', { name: 'Agent', exact: true });
 	if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
 	const panel = page.getByRole('region', { name: 'Agent' });

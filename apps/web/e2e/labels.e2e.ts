@@ -1,8 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, hydrated, itemSaved } from './test.ts';
 import { addItems, openDatabase, schema, setPipelineStages, subscribe } from '@hotaru/core';
 import { and, eq } from 'drizzle-orm';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
-import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
 
@@ -79,14 +78,7 @@ const card = (page: Page, title: string) =>
 	page.getByRole('article').filter({ has: page.getByRole('heading', { name: title }) });
 const toggle = (page: Page, title: string, name: string) =>
 	card(page, title).getByRole('button', { name: new RegExp(`^My label: ${name}`) });
-/** The PATCH that changes labels; opening an item sends one of its own, to read it. */
-const saved = (page: Page) =>
-	page.waitForResponse(
-		(r) =>
-			r.request().method() === 'PATCH' &&
-			r.url().includes('/items/') &&
-			'labels' in ((r.request().postDataJSON() as object | null) ?? {})
-	);
+const saved = (page: Page) => itemSaved(page, 'labels');
 
 test('labels an item on its card, and lists where the AI disagrees (SI-545)', async ({ page }) => {
 	await logIn(page);
