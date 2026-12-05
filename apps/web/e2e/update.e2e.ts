@@ -83,6 +83,27 @@ test('no prompt while the deployed version is the one running (SI-581)', async (
 	await expect(prompt(page)).toHaveCount(0);
 });
 
+test('a version check that never answers does not block the prompt after a deploy (SI-593)', async ({
+	page
+}) => {
+	await open(page);
+	// The first check hangs, as one did on CI (SI-592); the server has a new version after that.
+	let first = true;
+	await page.route('**/_app/version.json', (route) => {
+		if (!first) return route.fulfill({ json: { version: 'next' } });
+		first = false;
+	});
+	const stalled = page.waitForEvent('requestfailed', {
+		predicate: (r) => r.url().endsWith('/_app/version.json'),
+		timeout: 15_000
+	});
+	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+	// The page gives up on it (hooks.client.ts); until then SvelteKit doesn't ask again.
+	await stalled;
+	await comeBack(page);
+	await expect(prompt(page)).toContainText('A new version of Hotaru is available.');
+});
+
 test('a deploy shows the prompt, and Reload reloads once with the draft kept, worker unchanged (SI-581)', async ({
 	page,
 	baseURL

@@ -4,6 +4,10 @@ All notable changes to Hotaru are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+
+- **Reload prompt:** a check for a new version that never got an answer no longer stops the open page from offering a deployed version; it gives up after five seconds and asks again on the next check.
+
 ## [0.1.0] - 2026-12-04
 
 The first public release.
