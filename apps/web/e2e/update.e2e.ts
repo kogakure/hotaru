@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
@@ -22,7 +22,21 @@ test.beforeAll(async () => {
 const prompt = (page: Page) =>
 	page.locator('[aria-live="polite"]').filter({ hasText: 'new version' });
 
+/** Each page's version checks as the context saw them, for a check that never answers. */
+const checks = new WeakMap<Page, string[]>();
+
 async function open(page: Page, cookies: Parameters<BrowserContext['addCookies']>[0] = []) {
+	const seen: string[] = [];
+	checks.set(page, seen);
+	const note = (what: string) => (r: Request) => {
+		if (r.url().endsWith('/_app/version.json'))
+			seen.push(
+				`${what}${r.serviceWorker() ? ' (service worker)' : ''} ${new Date().toISOString()}`
+			);
+	};
+	page.context().on('request', note('request'));
+	page.context().on('requestfinished', note('finished'));
+	page.context().on('requestfailed', note('failed'));
 	await signIn(page.request, email, password);
 	// After signing in: Better Auth checks the origin of a sign-in that carries cookies.
 	await page.context().addCookies(cookies);
@@ -30,11 +44,31 @@ async function open(page: Page, cookies: Parameters<BrowserContext['addCookies']
 	await hydrated(page);
 }
 
-/** What SvelteKit does when the tab comes back into view: ask for the deployed version. */
+/**
+ * What SvelteKit does when the tab comes back into view: ask for the deployed version. It answers
+ * in milliseconds. Once on CI it never did (SI-592, not reproduced since), so a check that doesn't
+ * answer fails with what the page and the context saw instead of waiting out the test.
+ */
 async function comeBack(page: Page) {
-	const asked = page.waitForResponse((res) => res.url().endsWith('/_app/version.json'));
+	const asked = page.waitForResponse((res) => res.url().endsWith('/_app/version.json'), {
+		timeout: 15_000
+	});
 	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-	return asked;
+	try {
+		return await asked;
+	} catch (error) {
+		const worker = await page.evaluate(async () => {
+			const registration = await navigator.serviceWorker.getRegistration();
+			return {
+				controller: navigator.serviceWorker.controller?.state ?? null,
+				active: registration?.active?.state ?? null,
+				installing: registration?.installing?.state ?? null,
+				waiting: registration?.waiting?.state ?? null
+			};
+		});
+		console.log('No answer to the version check:', { worker, checks: checks.get(page) });
+		throw error;
+	}
 }
 
 /** The deploy, as far as this page can tell: the server has another version. */
