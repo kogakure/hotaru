@@ -1,6 +1,7 @@
 // Accounts on a shared instance (SI-563): a person's own Account page (usage, export, deleting
 // it) and the admin's Accounts page (suspending, limits).
 import { expect, test } from '@playwright/test';
+import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
 import { signIn } from './sign-in.ts';
 import { userCli } from './user-cli.ts';
@@ -22,6 +23,8 @@ test('an admin sees every account, sets its limits and suspends it', async ({ pa
 	await page.goto('/settings');
 	await page.getByRole('link', { name: /^Accounts/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Accounts' })).toBeVisible();
+	// A click before hydration opens no dialog (the link may have loaded the page in full).
+	await hydrated(page);
 
 	const row = page.getByRole('row').filter({ hasText: reader.email });
 	await row.getByRole('button', { name: 'Limits…' }).click();

@@ -179,14 +179,12 @@ test('sends items on to Readwise Reader and MyMind: connect, route, send by hand
 	await expect(page.getByRole('status')).toContainText('Saved');
 
 	// A star queues item 1 for Readwise (the scheduler, off in e2e, would send it). MyMind's
-	// routing still waits for Raindrop saves.
+	// routing still waits for Raindrop saves. The format is null until the pipeline has extracted
+	// the item's text, a quick read after: either may come first.
 	await page.request.patch(`/api/v1/items/${itemIds[0]}`, { data: { starred: true } });
-	expect(saveOf(1, 'readwise')).toEqual({
-		status: 'saving',
-		trigger: 'star',
-		format: null,
-		target: null
-	});
+	const { format, ...save } = saveOf(1, 'readwise')!;
+	expect(save).toEqual({ status: 'saving', trigger: 'star', target: null });
+	expect([null, 'quick']).toContain(format);
 	expect(saveOf(1, 'mymind')).toBeUndefined();
 
 	// By hand from the reader: one button per service, showing where the item went.
