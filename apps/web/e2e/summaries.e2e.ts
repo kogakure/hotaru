@@ -3,6 +3,7 @@ import { addItems, openDatabase, subscribe } from '@hotaru/core';
 import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
+import { signIn } from './sign-in.ts';
 import { userCli } from './user-cli.ts';
 
 // AI summaries (SI-536), against the fake OpenRouter in fake-openrouter.ts: it summarizes an
@@ -96,30 +97,12 @@ async function summarizeAll() {
 		.toBe(true);
 }
 
-/**
- * Signs in once for the whole file, through Better Auth's email endpoint, and reuses the session.
- * Sign-ins share one rate-limit bucket across the e2e run (5 a minute, no client IP in tests),
- * so when it's used up, this waits as long as the answer says and tries again.
- */
+/** Signs in once for the whole file, through Better Auth's email endpoint, and reuses the session. */
 let session: Cookie[] = [];
 test.beforeAll(async ({ browser, baseURL }) => {
-	test.setTimeout(150_000);
 	const context = await browser.newContext({ baseURL });
 	try {
-		for (let attempt = 1; ; attempt++) {
-			const res = await context.request.post('/api/auth/sign-in/email', {
-				data: { email: user.email, password }
-			});
-			if (res.status() === 429 && attempt < 4) {
-				const seconds = Number(res.headers()['x-retry-after'] ?? res.headers()['retry-after']);
-				await new Promise((done) =>
-					setTimeout(done, (Number.isFinite(seconds) ? seconds + 1 : 20) * 1000)
-				);
-				continue;
-			}
-			expect(res.ok()).toBe(true);
-			break;
-		}
+		await signIn(context.request, user.email, password);
 		session = await context.cookies();
 	} finally {
 		await context.close();

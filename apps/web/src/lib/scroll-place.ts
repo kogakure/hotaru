@@ -115,12 +115,15 @@ export async function restore(url: Address) {
 				const card = find(id);
 				if (!card) continue;
 				// Cards skipped off screen (content-visibility) get their real height only once they
-				// come near it, which moves this one again: follow it until it stays.
-				for (let settle = 0; settle < 10; settle++) {
+				// come near it, which moves this one again, at times a frame after it looked in place:
+				// follow it until it stays for a frame. Stopping early left it a pixel off (SI-592).
+				for (let settle = 0, still = 0; settle < 10; settle++) {
 					const off = card.getBoundingClientRect().top - top;
 					// Scroll offsets are whole pixels: the nearest one is within half a pixel.
-					if (Math.abs(off) <= 0.5) break;
-					window.scrollBy(0, Math.round(off));
+					if (Math.abs(off) > 0.5) {
+						still = 0;
+						window.scrollBy(0, Math.round(off));
+					} else if (++still === 2) break;
 					await frame();
 					if (over()) return;
 				}

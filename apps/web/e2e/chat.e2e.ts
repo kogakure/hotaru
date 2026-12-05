@@ -50,14 +50,19 @@ test('two tabs show the same conversation as the agent answers (SI-547)', async 
 		await expect(messages(tab)).toContainText('You said: Hello fireflies.');
 	}
 
-	// The API has it too, and a reload keeps it.
-	const chat = (await (await page.request.get('/api/v1/chat')).json()) as {
-		messages: { role: string; text: string }[];
-	};
-	expect(chat.messages.map((m) => [m.role, m.text])).toEqual([
-		['user', 'Hello fireflies'],
-		['assistant', 'You said: Hello fireflies.']
-	]);
+	// The API has it too, once the answer is done (the tabs show it while it streams), and a
+	// reload keeps it.
+	await expect
+		.poll(async () => {
+			const chat = (await (await page.request.get('/api/v1/chat')).json()) as {
+				messages: { role: string; text: string }[];
+			};
+			return chat.messages.map((m) => [m.role, m.text]);
+		})
+		.toEqual([
+			['user', 'Hello fireflies'],
+			['assistant', 'You said: Hello fireflies.']
+		]);
 	await other.reload();
 	await expect(messages(other)).toContainText('You said: Hello fireflies.');
 

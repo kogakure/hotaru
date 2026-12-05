@@ -13,6 +13,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { E2E_DATABASE_PATH, E2E_RAINDROP_PORT } from '../playwright.config.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
+import { ownAddress } from './sign-in.ts';
 
 const password = 'e2e password long enough';
 const user = { email: `raindrop-${run}@example.test`, username: `rd${run}` };
@@ -100,7 +101,8 @@ test.afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())
  */
 async function logIn(page: Page) {
 	const res = await page.request.post('/api/auth/sign-in/username', {
-		data: { username: user.username, password }
+		data: { username: user.username, password },
+		headers: ownAddress()
 	});
 	expect(res.ok()).toBe(true);
 	await page.goto('/');

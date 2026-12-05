@@ -4,7 +4,7 @@ import { createClient, HotaruApiError, type HotaruClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
-import { signIn as signInWaiting } from './sign-in.ts';
+import { ownAddress, signIn as signInEmail } from './sign-in.ts';
 import { userCli } from './user-cli.ts';
 
 const password = 'e2e password long enough';
@@ -74,7 +74,8 @@ async function logIn(page: Page) {
 /** Logs in through the API: the login form's rate limit is shared by every spec. */
 async function signIn(page: Page) {
 	const res = await page.request.post('/api/auth/sign-in/username', {
-		data: { username: user.username, password }
+		data: { username: user.username, password },
+		headers: ownAddress()
 	});
 	expect(res.ok()).toBe(true);
 }
@@ -146,7 +147,8 @@ test('the grid view fills the width, and this device keeps the choice', async ({
 	await page.setViewportSize({ width: 1600, height: 1000 });
 	// Through the API: the login form's rate limit is shared by every spec.
 	const res = await page.request.post('/api/auth/sign-in/username', {
-		data: { username: user.username, password }
+		data: { username: user.username, password },
+		headers: ownAddress()
 	});
 	expect(res.ok()).toBe(true);
 	await page.goto('/');
@@ -447,12 +449,11 @@ test.describe('touch gestures', () => {
 
 // The owner's report: back from the reader or another view, the stream was at the top again.
 test.describe('coming back to the stream', () => {
-	// Sign-ins share a rate limit across the whole run: one for both tests, and a tab per case.
+	// One sign-in for both tests, and a tab per case.
 	let session: Awaited<ReturnType<BrowserContext['storageState']>>;
 	test.beforeAll(async ({ browser }) => {
 		const context = await browser.newContext();
-		// The helper that waits out the limit, so a busy run doesn't fail here.
-		await signInWaiting(context.request, user.email, password);
+		await signInEmail(context.request, user.email, password);
 		session = await context.storageState();
 		await context.close();
 	});

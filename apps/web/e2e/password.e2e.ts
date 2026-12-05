@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { E2E_OUTBOX } from '../playwright.config.ts';
 import { hydrated } from './hydrated.ts';
 import { run } from './run.ts';
-import { signIn } from './sign-in.ts';
+import { ownAddress, signIn } from './sign-in.ts';
 import { userCli } from './user-cli.ts';
 
 const oldPassword = 'e2e password long enough';
@@ -19,20 +19,14 @@ test.beforeAll(async () => {
 		await userCli(['create', '--email', user.email, '--name', user.name], oldPassword + '\n');
 });
 
-/** Whether a sign-in with this password works: waits out the shared sign-in limit (429). */
+/** Whether a sign-in with this password works. */
 async function signsIn(request: APIRequestContext, email: string, password: string) {
-	for (let attempt = 1; ; attempt++) {
-		const res = await request.post('/api/auth/sign-in/email', { data: { email, password } });
-		if (res.status() === 429 && attempt < 4) {
-			const seconds = Number(res.headers()['x-retry-after'] ?? res.headers()['retry-after']);
-			await new Promise((done) =>
-				setTimeout(done, (Number.isFinite(seconds) ? seconds + 1 : 20) * 1000)
-			);
-			continue;
-		}
-		expect([200, 401]).toContain(res.status());
-		return res.ok();
-	}
+	const res = await request.post('/api/auth/sign-in/email', {
+		data: { email, password },
+		headers: ownAddress()
+	});
+	expect([200, 401]).toContain(res.status());
+	return res.ok();
 }
 
 test('a user changes their password; other sessions end, this one goes on', async ({

@@ -4,6 +4,7 @@ import { createClient } from '@hotaru/sdk';
 import { E2E_DATABASE_PATH } from '../playwright.config.ts';
 import { run } from './run.ts';
 import { userCli } from './user-cli.ts';
+import { ownAddress } from './sign-in.ts';
 
 const password = 'e2e password long enough';
 const user = { email: `tags-${run}@example.test`, username: `tag${run}` };
@@ -47,7 +48,8 @@ async function seed(baseURL: string, feeds: [title: string, tags: string[]][]) {
  */
 async function logIn(page: Page) {
 	const res = await page.request.post('/api/auth/sign-in/username', {
-		data: { username: user.username, password }
+		data: { username: user.username, password },
+		headers: ownAddress()
 	});
 	expect(res.ok()).toBe(true);
 }
