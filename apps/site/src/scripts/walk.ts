@@ -18,9 +18,27 @@ function mark(stop: HTMLElement) {
 	if (clockLabel) clockLabel.textContent = stop.dataset.stop ?? '';
 }
 
+// A jump lands the stop 40px from the top, but the observer watches the middle of the screen:
+// on a tall screen that is the next (short) stop, or the last stop at the page end. So a jump
+// marks its own stop, and the observer takes over again once the reader scrolls by hand.
+// shortcut: dragging the scrollbar does not count as scrolling by hand; add `scrollend` if it matters.
+let jumped = false;
+for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+	addEventListener(type, () => (jumped = false), { capture: true, passive: true });
+}
+document.addEventListener('click', (event) => {
+	const link = (event.target as Element).closest('a');
+	const stop =
+		link?.pathname === location.pathname && stops.find((s) => s.id === link.hash.slice(1));
+	if (!stop) return;
+	jumped = true;
+	mark(stop);
+});
+
 if (stops.length && 'IntersectionObserver' in window) {
 	const observer = new IntersectionObserver(
 		(entries) => {
+			if (jumped) return;
 			const visible = entries.filter((entry) => entry.isIntersecting);
 			if (visible.length) mark(visible[visible.length - 1].target as HTMLElement);
 		},
