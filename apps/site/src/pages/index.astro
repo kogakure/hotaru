@@ -31,7 +31,13 @@ const hasScenery = (file: string) =>
 const nightScenery = hasScenery('night-path-2560.webp');
 const dayScenery = hasScenery('dawn-grassland-2560.webp');
 const at = Object.fromEntries(stops.map((stop) => [stop.id, stop]));
-const stopAttrs = (id: string) => ({ id, 'data-stop': at[id].label, 'data-hour': at[id].hour });
+// tabindex: a jump moves the focus into the stop, so Tab carries on from there.
+const stopAttrs = (id: string) => ({
+	id,
+	tabindex: -1,
+	'data-stop': at[id].label,
+	'data-hour': at[id].hour
+});
 ---
 
 <Base

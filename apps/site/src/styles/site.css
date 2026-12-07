@@ -125,6 +125,11 @@ code {
 	font-size: 0.85em;
 }
 
+/* A stop takes the focus after a jump; a ring around the whole screen would only distract. */
+[data-stop]:focus {
+	outline: none;
+}
+
 .skip {
 	position: absolute;
 	left: var(--gutter);
