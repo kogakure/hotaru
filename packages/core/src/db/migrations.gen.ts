@@ -396,5 +396,13 @@ export const migrations: MigrationMeta[] = [
 		"bps": true,
 		"folderMillis": 1795951829109,
 		"hash": "1d456fa92cb61ec3cc6b5e10bfce44dcb6830891144fe91cd6e319b3e4ea4ffc"
+	},
+	{
+		"sql": [
+			"-- SI-667: active sources are checked at least once a day. Pull in those already scheduled further out.\nUPDATE `sources` SET `next_fetch_at` = unixepoch('subsec') * 1000 + 86400000 WHERE `status` = 'ok' AND `next_fetch_at` > unixepoch('subsec') * 1000 + 86400000;\n"
+		],
+		"bps": true,
+		"folderMillis": 1797056448503,
+		"hash": "4e4cdcd141822a2b3cd8fa1480773d512622727ea78674d973a45c0745e8ae29"
 	}
 ];

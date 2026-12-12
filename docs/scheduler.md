@@ -14,12 +14,12 @@ After every fetch, however it was started, [`nextSchedule()`](../packages/core/s
 
 | After the fetch | Status | Next fetch |
 | --- | --- | --- |
-| Fetched fine (or `304`) | `ok` | A third of the typical gap between its posts. The gap is the median of its last 20 posts (within 90 days), or half the time since its newest post if that's longer, so a source that went quiet is checked less often. Until it has posted twice: every 6 hours |
+| Fetched fine (or `304`) | `ok` | A third of the typical gap between its posts. The gap is the median of its last 20 posts (within 90 days), or half the time since its newest post if that's longer, so a source that went quiet is checked less often. At least once a day, however rarely it posts. Until it has posted twice: every 6 hours |
 | Fetched fine, newest post older than 90 days | `hibernating` | Once a week. Back to `ok` on its next post |
 | Failed | `failing` | Backoff: 15 min, 30 min, 1 h, … doubling per failure in a row, up to a week. Longer if the server sent `Retry-After` |
 | Failed 10 times in a row (about 10 days), or `410 Gone` | `dead` | Once a week, so it comes back by itself if the feed does |
 
-Every interval stays between the minimum (15 minutes, `SCHEDULER_MIN_INTERVAL_MINUTES`, 5–60) and a week. Up to 20 % is added at random, so sources added together don't stay in step.
+Every interval stays between the minimum (15 minutes, `SCHEDULER_MIN_INTERVAL_MINUTES`, 5–60) and a day for `ok` sources, a week for the rest (SI-667). Up to 20 % is added at random, so sources added together don't stay in step.
 
 ## Measured
 
@@ -29,6 +29,8 @@ With the 1,021 sources from the Inoreader export on 2026-11-12:
 - **Intervals:** 9 sources every 15 minutes, 41 up to hourly, 47 up to 6-hourly, 147 up to daily, 155 up to every 3 days, 118 up to weekly and 504 weekly.
 - **Load:** about 3,600 fetches a day (2.5 per minute). Checking every source hourly would be 24,500.
 - **Catch-up:** fetching everything due after an import took 199 s, in 5 ticks.
+
+Since then (SI-667), `ok` sources are checked at least once a day, so the intervals above that are longer than a day now apply only to hibernating and failing sources.
 
 ## In the app and the API
 
