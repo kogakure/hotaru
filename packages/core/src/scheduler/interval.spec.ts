@@ -25,14 +25,22 @@ describe('pollInterval', () => {
 		expect(interval(posts(10, 6 * HOUR))).toBe(2 * HOUR);
 	});
 
-	it('never goes below the minimum or above a week', () => {
+	it('never goes below the minimum or above a day', () => {
 		expect(interval(posts(20, 5 * MINUTE))).toBe(DEFAULT_LIMITS.minMs);
-		expect(interval(posts(5, 30 * DAY))).toBe(7 * DAY);
+		expect(interval(posts(5, 30 * DAY))).toBe(DAY);
+		// One post a month, the last 10 days ago: still checked daily.
+		expect(interval(posts(3, 30 * DAY, 10 * DAY))).toBe(DAY);
+	});
+
+	it('keeps the minimum from SCHEDULER_MIN_INTERVAL_MINUTES', () => {
+		const limits = limitsFromEnv({ SCHEDULER_MIN_INTERVAL_MINUTES: '60' });
+		expect(pollInterval(posts(20, 5 * MINUTE), now, limits).intervalMs).toBe(HOUR);
+		expect(pollInterval(posts(5, 30 * DAY), now, limits).intervalMs).toBe(DAY);
 	});
 
 	it('slows down for a source that went quiet', () => {
-		// Posted hourly, but nothing for 6 days: expect the next post in ~3 days, check daily.
-		expect(interval(posts(10, HOUR, 6 * DAY))).toBe(DAY);
+		// Posted hourly, but nothing for 3 days: expect the next post in ~1.5 days, check twice a day.
+		expect(interval(posts(10, HOUR, 3 * DAY))).toBe(12 * HOUR);
 	});
 
 	it('uses the median, so one long break does not dominate', () => {

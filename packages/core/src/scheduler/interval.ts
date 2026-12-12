@@ -8,11 +8,13 @@ const DAY = 24 * HOUR;
 export interface ScheduleLimits {
 	/** Most often a source is fetched. Default 15 minutes (SCHEDULER_MIN_INTERVAL_MINUTES). */
 	minMs: number;
-	/** Least often: once a week, also for hibernating and dead sources. */
+	/** Least often: once a week, for hibernating, failing and dead sources. */
 	maxMs: number;
 }
 
 export const DEFAULT_LIMITS: ScheduleLimits = { minMs: 15 * MINUTE, maxMs: 7 * DAY };
+/** An active (`ok`) source is checked at least once a day, however rarely it posts. */
+export const ACTIVE_MAX_MS = DAY;
 
 /** No post for this long: the source hibernates and is checked once a week. */
 export const HIBERNATE_AFTER_MS = 90 * DAY;
@@ -62,7 +64,8 @@ function median(values: number[]): number {
  *
  * The expected gap between posts is the median gap of its recent posts, or half the time
  * since its last post if that is longer (a source that went quiet is checked less often).
- * The source is checked CHECKS_PER_POST times per expected gap, within the limits.
+ * The source is checked CHECKS_PER_POST times per expected gap, within the limits, and at
+ * least once a day (ACTIVE_MAX_MS) unless it hibernates.
  */
 export function pollInterval(
 	postDates: Date[],
@@ -74,8 +77,9 @@ export function pollInterval(
 		.filter((t) => t <= now.getTime())
 		.sort((a, b) => b - a);
 	const newest = times[0];
+	const activeMax = Math.min(limits.maxMs, ACTIVE_MAX_MS);
 	if (newest === undefined)
-		return { intervalMs: clamp(UNKNOWN_RATE_MS, limits.minMs, limits.maxMs), hibernating: false };
+		return { intervalMs: clamp(UNKNOWN_RATE_MS, limits.minMs, activeMax), hibernating: false };
 
 	const silentFor = now.getTime() - newest;
 	if (silentFor > HIBERNATE_AFTER_MS) return { intervalMs: limits.maxMs, hibernating: true };
@@ -85,7 +89,7 @@ export function pollInterval(
 	const typicalGap = gaps.length ? median(gaps) : UNKNOWN_RATE_MS * CHECKS_PER_POST;
 	const expectedGap = Math.max(typicalGap, silentFor / 2);
 	return {
-		intervalMs: clamp(expectedGap / CHECKS_PER_POST, limits.minMs, limits.maxMs),
+		intervalMs: clamp(expectedGap / CHECKS_PER_POST, limits.minMs, activeMax),
 		hibernating: false
 	};
 }
