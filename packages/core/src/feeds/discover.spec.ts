@@ -4,6 +4,7 @@ import {
 	DiscoveryError,
 	feedLinks,
 	normalizeInputUrl,
+	sourceSiteUrl,
 	youtubeFeeds
 } from './discover.ts';
 import { unrestrictedDispatcher } from './http.ts';
@@ -85,6 +86,32 @@ describe('feedLinks', () => {
 	it('ignores links in the body and non-http schemes', () => {
 		const html = `<html><head><link rel="alternate" type="application/rss+xml" href="javascript:x"></head><body><link rel="alternate" type="application/rss+xml" href="/late.xml"></body></html>`;
 		expect(feedLinks(html, 'https://example.test/')).toEqual([]);
+	});
+});
+
+describe('sourceSiteUrl', () => {
+	const id = 'UCexample000000000000000';
+	const channelFeed = `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`;
+
+	it('derives the channel or playlist page of a YouTube feed without a real site', () => {
+		const channel = `https://www.youtube.com/channel/${id}`;
+		expect(sourceSiteUrl(channelFeed, null)).toBe(channel);
+		expect(sourceSiteUrl(channelFeed, 'https://youtube.com/')).toBe(channel);
+		expect(
+			sourceSiteUrl('https://youtube.com/feeds/videos.xml?playlist_id=PLexample0123', null)
+		).toBe('https://www.youtube.com/playlist?list=PLexample0123');
+	});
+
+	it('keeps a stored site and leaves other feeds alone', () => {
+		const stored = 'https://www.youtube.com/@someone';
+		expect(sourceSiteUrl(channelFeed, stored)).toBe(stored);
+		expect(sourceSiteUrl('https://blog.test/feed', null)).toBeNull();
+		expect(sourceSiteUrl('https://blog.test/feed', 'https://blog.test/')).toBe(
+			'https://blog.test/'
+		);
+		expect(
+			sourceSiteUrl('https://www.youtube.com/feeds/videos.xml?channel_id=bad', null)
+		).toBeNull();
 	});
 });
 
