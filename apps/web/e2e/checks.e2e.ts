@@ -166,6 +166,8 @@ test('the order menu filters and sorts the stream by a check', async ({ page }) 
 	await expect(page.getByRole('article')).toContainText('Right wing op-ed');
 	await expect(page.getByTitle('Sort and filter by score')).toContainText('Politics: Right');
 
+	// The stream would open with the bound just chosen (it is kept per device): start without it.
+	await page.evaluate(() => localStorage.removeItem('hotaru:stream-filters'));
 	await page.goto('/?show=all');
 	await page.getByTitle('Sort and filter by score').click();
 	await page
