@@ -730,7 +730,9 @@
 	// address wins. Every filter change on the stream, clearing one too, is kept.
 	afterNavigate(({ from }) => {
 		if (listView) return;
-		const fromStream = from?.route.id === page.route.id;
+		// Starred and Filtered drop the filters from their links, so leaving them brings them back.
+		const fromList = ['starred', 'filtered'].includes(from?.url.searchParams.get('show') ?? '');
+		const fromStream = from?.route.id === page.route.id && !fromList;
 		const stored = loadFilters();
 		if (!fromStream && !filtersOf(page.url.searchParams).size && stored.size) {
 			if (s.view !== 'unread') stored.set('show', s.view);
