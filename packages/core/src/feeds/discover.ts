@@ -161,6 +161,28 @@ export function youtubeFeeds(pageUrl: string, html = ''): string[] {
 	return feeds;
 }
 
+/**
+ * The site of a source: the stored one, or for a YouTube feed with none (never fetched, or an
+ * import that gave only youtube.com) the channel or playlist page its feed URL names.
+ */
+export function sourceSiteUrl(feedUrl: string, siteUrl: string | null): string | null {
+	let feed: URL;
+	try {
+		feed = new URL(feedUrl);
+		if (siteUrl && new URL(siteUrl).pathname !== '/') return siteUrl;
+	} catch {
+		return siteUrl;
+	}
+	if (!/(^|\.)youtube\.com$/.test(feed.hostname) || feed.pathname !== '/feeds/videos.xml')
+		return siteUrl;
+	const channel = feed.searchParams.get('channel_id');
+	if (channel && /^UC[\w-]{22}$/.test(channel)) return `https://www.youtube.com/channel/${channel}`;
+	const playlist = feed.searchParams.get('playlist_id');
+	if (playlist && /^[\w-]{10,64}$/.test(playlist))
+		return `https://www.youtube.com/playlist?list=${playlist}`;
+	return siteUrl;
+}
+
 function describe(url: string, feed: ParsedFeed): DiscoveredFeed {
 	return {
 		url,

@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { IMMEDIATE, type Db } from '../db/client.ts';
+import { sourceSiteUrl } from '../feeds/discover.ts';
 import { sourceTypes, sourceTypeOfUrl } from '../feeds/source-types.ts';
 import { carriedBy, carriedGuid, holdsCarriedCopy, notCarried } from './carried.ts';
 import { muteSourceItems } from './filters.ts';
@@ -245,6 +246,7 @@ function querySubscriptions(db: Db, userId: string, subscriptionId?: string): Su
 		const broken = config[RECIPE_BROKEN];
 		return {
 			...row,
+			siteUrl: sourceSiteUrl(row.url, row.siteUrl),
 			title: row.customTitle ?? row.sourceTitle ?? row.url,
 			tags: tagRows.filter((t) => t.subscriptionId === row.id).map((t) => t.name),
 			recipe: row.type === 'web' ? (recipeOf(config) ?? null) : null,
