@@ -4,6 +4,10 @@ All notable changes to Hotaru are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- **Stream:** the tag, keyword or topic, order and score bounds are remembered per device, so the stream opens with the last ones chosen there. A filter in the address still wins.
+
 ### Fixed
 
 - **Reload prompt:** a check for a new version that never got an answer no longer stops the open page from offering a deployed version; it gives up after five seconds and asks again on the next check.

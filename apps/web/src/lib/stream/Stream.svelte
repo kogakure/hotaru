@@ -9,7 +9,7 @@
 	be sorted and filtered by the scores (SI-541).
 -->
 <script lang="ts">
-	import { goto, pushState, replaceState } from '$app/navigation';
+	import { afterNavigate, goto, pushState, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Check, ItemResponse, ScoreFilter, StreamSort } from '@hotaru/sdk';
@@ -41,6 +41,7 @@
 	import SaveToRaindrop from './SaveToRaindrop.svelte';
 	import StreamCard from './StreamCard.svelte';
 	import { api, gateNote, StreamState, type StreamInit, type StreamTag } from './stream.svelte.ts';
+	import { filtersOf, loadFilters, saveFilters } from './filters.ts';
 
 	type Props = {
 		init: StreamInit;
@@ -723,6 +724,23 @@
 	/** The current view with a topic or a keyword from the topic menu, instead of either. */
 	const topicHref = ({ topic, keyword }: { topic?: string; keyword?: string }) =>
 		streamHref(s.view, s.tag?.id, { sort: s.sort, scores: s.scores }, keyword ?? '', topic ?? '');
+
+	// This device's last filters (filters.ts). Arriving at the stream from elsewhere (opening the
+	// app, a reload, the nav) with no filter in the address brings them back; a filter in the
+	// address wins. Every filter change on the stream, clearing one too, is kept.
+	afterNavigate(({ from }) => {
+		if (listView) return;
+		const fromStream = from?.route.id === page.route.id;
+		const stored = loadFilters();
+		if (!fromStream && !filtersOf(page.url.searchParams).size && stored.size) {
+			if (s.view !== 'unread') stored.set('show', s.view);
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved like streamHref
+			void goto(`${resolve('/(app)')}?${stored}`, { replaceState: true });
+			return;
+		}
+		// What the server accepted, so a topic or check that is gone drops out of storage.
+		saveFilters(new URL(streamHref(s.view), page.url.origin).searchParams);
+	});
 
 	// Pin as view (docs/views.md): the stream's filters as a pinned view's card list, so a
 	// filtered stream can be kept under Views without asking the agent. A check's sort or bound
